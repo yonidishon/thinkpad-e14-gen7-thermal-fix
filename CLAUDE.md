@@ -457,6 +457,38 @@ journalctl --since "today" | grep -c "meta_window_set_stack_position_no_sync"
 **Still recommended:**
 3. **Periodic reboots** still apply — uptime was ~3.4 days (Jun 24→27) at freeze.
 
+### 2026-07-01: Mutter Window-Stack Corruption Compositor Freeze (Recurrence — After Screen Lock)
+
+**Symptom:** Locked the screen, returned ~10 min later to a completely unresponsive system — no keyboard, no mouse, **no capslock blinking** (rules out kernel panic). Required hard reset. Same family as 2026-05-17.
+
+**Timeline (boot Jun 28 13:50 → reset Jul 01 ~09:03):**
+- Jun 28 13:50:31 - Boot (kernel 6.17.0-35, all three i915 params + `split_lock_detect=off` active). VMware Workstation running a VM for the whole boot.
+- Jun 29 - **122 `meta_window_set_stack_position_no_sync` assertions in one day** (rapid-fire burst 22:45–22:50). Way past the >8/day preemptive-reboot threshold — but no reboot happened.
+- Jun 30 - 1 assertion; Jul 01 07:57:07 - 1 assertion (~1h before freeze). **126 total this boot.**
+- Jul 01 07:41 - Suspend/resume cycle (unrelated SOF audio `ipc timed out` DSP glitch — red herring).
+- Jul 01 08:58:20 - gnome-shell (pid 3064) last message ever (a benign pre-existing cursor-update failure).
+- Jul 01 ~09:00 - User locked the screen. Lock/screensaver path walks the corrupted window stack → compositor jammed.
+- Jul 01 08:58:54–09:01:20 - Kernel / systemd / cron / chrome keep logging (compositor dead, kernel alive). Last log 09:01:20 (benign Chrome GCM error).
+- Jul 01 ~09:03 - Hard reset.
+
+**Root Cause:** Mutter window-stack corruption (LP #2064709), identical signature to 2026-05-17. Over **2d 19h uptime**, 126 `meta_window_set_stack_position_no_sync` assertions accumulated (122 in a single Jun 29 burst). Locking the screen walks the same window-stack structure the alt-tab switcher walks; on the corrupted stack (negative `stack_position`) the compositor jammed. NOT a kernel panic (no oops/BUG/soft-lockup/rcu-stall, NMI watchdog quiet, pstore clean), NOT the Jun 27 VM split-lock trigger (`split_lock_detect=off` confirmed active, zero split-lock traps), NOT i915 GPU hang, NOT GDM auth.
+
+**Key finding — May 17 mitigations held but were insufficient:**
+- **Tiling Assistant: confirmed disabled** (`gsettings ... disabled-extensions = ['tiling-assistant@ubuntu.com']`, enabled list empty).
+- **Snap LibreOffice: gone** (0 `Invalid window geometry for xdg_surface` warnings this boot).
+- The bug still fired 126×, so there is a **remaining trigger on this machine independent of those two.** Probable culprit: **VMware Workstation window operations** across the dual-monitor setup — a VM ran the entire boot and `vmware-tray` logged window-management assertions (`gdk_window_thaw_toplevel_updates`). The mutter stack bug has multiple documented triggers; with Tiling Assistant and snap LibreOffice removed, VMware's window manipulation is the leading remaining one.
+
+**Fixes Applied:**
+1. Documented this recurrence and the "mitigations held, VMware is the probable remaining trigger" finding.
+
+**Recommended (no upstream fix for mutter 46.x on Noble):**
+1. **Reboot before long VMware sessions** and/or **weekly** — resets the accumulating corruption. Uptime was 2d19h at freeze.
+2. **Watch the daily counter** and preempt when it climbs (Jun 29 hit 122):
+   ```bash
+   journalctl --since today | grep -c meta_window_set_stack_position_no_sync
+   ```
+   >8/day → reboot before locking/leaving idle.
+
 ## Firmware & Update Status
 
 **As of 2026-06-28:**
@@ -489,7 +521,7 @@ fwupdmgr get-updates     # pending
 
 - **i915 GPU driver instability**: Atomic update failures confirmed on kernel 6.17.0-19 (2026-03-20). `i915.enable_psr=0`, `i915.enable_dsb=0`, and `i915.enable_dc=0` are all required. Not a kernel-version-fixable issue at this time.
 - **i915 resume instability**: Kernel panic ~25min after resume from s2idle (2026-03-22). Mitigated with `i915.enable_dc=0`. `linux-crashdump` installed for future panic capture.
-- **Mutter window-stack corruption (Wayland)**: `meta_window_set_stack_position_no_sync` assertion accumulates over multi-day uptime, eventually freezes compositor (2026-05-17). Upstream bug LP #2064709 unfixed in mutter 46.x. Mitigations applied: disabled Tiling Assistant, replaced snap LibreOffice. Long-uptime risk remains; consider weekly reboots if recurrences continue.
+- **Mutter window-stack corruption (Wayland)**: `meta_window_set_stack_position_no_sync` assertion accumulates over multi-day uptime, eventually freezes compositor (2026-05-17, **recurred 2026-07-01**). Upstream bug LP #2064709 unfixed in mutter 46.x. Mitigations applied (Tiling Assistant disabled, snap LibreOffice replaced) **held on 2026-07-01 but were insufficient** — the bug still fired 126× that boot. Probable remaining trigger: **VMware Workstation window operations** on the dual-monitor setup. Long-uptime risk remains; reboot before long VMware sessions and/or weekly, and watch the daily assertion counter (>8/day → preemptive reboot).
 - **Compositor freeze under heavy VM load (Wayland)**: gnome-shell/mutter hangs (no kernel panic) under VMware Windows-VM load; correlated with VM split-lock trap bursts (2026-06-27). Mitigated 2026-06-28: `split_lock_detect=off` kernel param applied, and the `claude`-process block removed from `check-exports.sh` so idle-suspend recovery is no longer defeated.
 - ~~**No fan control**~~: **RESOLVED** - EC fix restores BIOS fan control
 - ~~**No thinkpad_acpi sensors**~~: **RESOLVED** - `/proc/acpi/ibm/thermal` and `/proc/acpi/ibm/fan` now available
