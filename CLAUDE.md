@@ -587,13 +587,21 @@ Exercise the known triggers while testing: move windows between monitors, alt-ta
 **Verify the right DDX driver got picked** (`xserver-xorg-video-intel` is installed - a 2021 snapshot that predates
 Arrow Lake and is known-bad on modern Intel; Xorg should fall back to `modesetting`):
 ```bash
-grep -iE "Loading.*(modesetting|intel)_drv" /var/log/Xorg.0.log
+grep -iE "Loading.*(modesetting|intel)_drv" ~/.local/share/xorg/Xorg.0.log
 ```
-If it loaded `intel_drv`, remove the package (`sudo apt remove xserver-xorg-video-intel`) and log in again.
+The log is **not** at `/var/log/Xorg.0.log` - Ubuntu 24.04 runs rootless X, so Xorg writes to
+`~/.local/share/xorg/Xorg.0.log` instead. If it loaded `intel_drv`, remove the package
+(`sudo apt remove xserver-xorg-video-intel`) and log in again.
+
+**Verified 2026-09-09 16:13:** loaded `modesetting_drv.so`; `intel_drv` appears 0 times in the log.
+Xorg 21.1.12, only `(EE)` line is a benign `open /dev/fb0: Permission denied`. Nothing to remove.
 
 **Known cost:** touchpad workspace-swipe gestures degrade on X11. Kernel i915 params are unaffected.
 
-**Result:** _pending - record the assertion count and outcome here._
+**Result:** _pending._ First X11 login 2026-09-09 16:13. Note when counting assertions that
+`journalctl -b 0` also covers the Wayland session logged out of earlier in the same boot - filter by the
+X11 gnome-shell pid or by time. On this boot the 3 assertions (15:40:44, 15:40:50, 15:41:51, pid 3062)
+all predate the X11 login; **0 in the first 33 min of X11.**
 
 ## Firmware & Update Status
 
