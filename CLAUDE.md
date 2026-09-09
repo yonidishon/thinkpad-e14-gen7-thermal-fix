@@ -178,13 +178,15 @@ sudo apt-mark hold mesa-vulkan-drivers libegl-mesa0 libgl1-mesa-dri \
 
 **2026-03-09:** Configured GNOME to auto-suspend after 20 minutes of inactivity on both AC and battery. This prevents the i915 GPU from running idle for extended periods (which caused the 2026-03-09 hang).
 
+**[UPDATED 2026-07-08] Timeout raised 20min → 60min** to cut suspend/resume churn. Each resume on the dual-monitor setup (eDP-1 + DP-3) makes mutter re-stack windows across monitors, which pokes the buggy window-stack code (LP #2064709) and accelerates the corruption that freezes the compositor. On the 2026-07-08 boot, 4 of 12 `meta_window_set_stack_position_no_sync` assertions fired within 1–15 min *after* a resume. Raising the timeout to 60min means short work-breaks no longer trigger a suspend cycle, while genuinely-long/overnight idle still suspends — so the i915 idle-GPU-hang protection (the reason auto-suspend exists) is preserved. Tune higher (90/120min) if churn persists.
+
 **Settings applied:**
 ```bash
-# Auto-suspend after 20min idle (AC and battery)
+# Auto-suspend after 60min idle (AC and battery) — raised from 20min on 2026-07-08
 gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type 'suspend'
-gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-timeout 1200
+gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-timeout 3600
 gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-battery-type 'suspend'
-gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-battery-timeout 1200
+gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-battery-timeout 3600
 
 # Lid close: lock only, no suspend (user preference)
 gsettings set org.gnome.settings-daemon.plugins.power lid-close-ac-action 'nothing'
@@ -196,9 +198,11 @@ gsettings set org.gnome.settings-daemon.plugins.power lid-close-battery-action '
 HandleLidSwitch=lock
 HandlePowerKeyLongPress=poweroff
 IdleAction=suspend
-IdleActionSec=20min
+IdleActionSec=60min
 IdleActionIgnoreInhibitors=yes
 ```
+
+**[UPDATED 2026-07-08] `IdleActionSec` raised 20min → 60min.** This is the timeout that actually fires the suspend (`IdleActionIgnoreInhibitors=yes` makes it authoritative over the GNOME gsettings path). Raised to reduce suspend/resume churn feeding the mutter window-stack bug — see the Auto-Suspend rationale above. **Requires reboot to apply** (never restart logind on Wayland).
 
 **`IdleActionIgnoreInhibitors=yes`** is required because multiple apps hold `sleep` inhibitors that block `IdleAction` by default: Google Antigravity, GNOME Shell, gsd-power, gsd-media-keys. Without this, logind will never fire the idle suspend. Use `systemd-inhibit --list` to see active inhibitors.
 
@@ -489,6 +493,67 @@ journalctl --since "today" | grep -c "meta_window_set_stack_position_no_sync"
    ```
    >8/day → reboot before locking/leaving idle.
 
+### 2026-07-08: Mutter Window-Stack Corruption Compositor Freeze (Recurrence — Caught Live, Slow-Accumulation Variant)
+
+**Symptom:** Laptop eDP-1 panel froze during active use; the external DP-3 monitor kept working normally. Unlike prior incidents, this was **caught live** — the machine was not hard-reset before analysis.
+
+**Timeline (boot Jul 02 22:58 → freeze Jul 08 21:13, uptime 5d 22h):**
+- Jul 02 22:58 - Boot (kernel 6.17.0-35, all three i915 params + `split_lock_detect=off` active).
+- Jul 02–08 - `meta_window_set_stack_position_no_sync` assertions accumulate **gradually**: 2 (Jul02), 2 (Jul04), 2 (Jul05), 3 (Jul06), 1 (Jul07), 2 (Jul08). **12 total this boot, max 3/day.**
+- Jul 08 21:13:25 - 3× `Window manager warning: Ping serial ... was reused for window` (gnome-shell window-ping watchdog confused — compositor state degrading).
+- Jul 08 21:13:39 - Terminal launched from gnome-shell.
+- Jul 08 21:13:40 - `meta_window_set_stack_position_no_sync` assertion fires → **eDP-1 panel jams** (walking the corrupted stack). External DP-3 unaffected.
+- Jul 08 21:14+ - gnome-shell (pid 3082) **still alive and logging**; compositor continues servicing DP-3.
+
+**Root Cause:** Mutter window-stack corruption (LP #2064709), identical signature to 2026-05-17 and 2026-07-01. NOT a kernel panic (no oops/BUG/soft-lockup/lockup, kernel healthy), NOT i915 (zero i915/DRM errors this boot), NOT the Jun 27 VM split-lock trigger (`split_lock_detect=off` active; **no VMware VM running** — only idle `vmware-usbarbitrator`/`authd` background services), NOT GDM auth.
+
+**Key finding — slow-accumulation variant evades the >8/day counter:**
+- Unlike Jul 01 (126 assertions, 122 in a single burst), this boot accumulated only 12 over ~6 days at max 3/day. **The daily counter never crossed the >8/day preemptive-reboot alarm, so the leading indicator gave no warning.** Corruption can build up slowly on long uptime as well as in bursts.
+- Revised guidance: the daily counter is necessary but **not sufficient** on its own. Uptime itself is the more reliable signal — 5d22h here, 2d19h on Jul 01. Reboot weekly regardless of the counter.
+
+**Why this was recoverable (unlike prior incidents):** The compositor had not fully deadlocked — gnome-shell was still alive on the external monitor. This allowed a **clean `systemctl reboot`** instead of a hard reset (kernel/systemd fully healthy). Do NOT restart gnome-shell/gdm on Wayland (kills the session — 2026-03-12 lesson).
+
+**Fixes Applied:**
+1. Documented this recurrence and the slow-accumulation-evades-counter finding.
+
+**Recommended (no upstream fix for mutter 46.x on Noble):**
+1. **Reboot weekly on uptime alone** — do not rely solely on the >8/day counter; slow accumulation (max 3/day here) still froze the compositor at 5d22h uptime.
+2. Keep watching the daily counter as a secondary burst-detector (Jun 29 hit 122 in one day).
+
+### 2026-09-09: Mutter Window-Stack Corruption Compositor Freeze (Recurrence - Window Management Dead, Clean Reboot)
+
+**Symptom:** During active use the compositor stopped handling window management - could not close windows or move them around the screen. Recovered with a clean reboot (no hard reset needed).
+
+**Timeline (boot Sep 07 15:28 → freeze Sep 09 15:39, uptime 2d 0h 11m):**
+- Sep 07 15:28:49 - Boot on **kernel 7.0.0-31-generic** (HWE jump from 6.17.0-35). All three i915 params + `split_lock_detect=off` confirmed active in `/proc/cmdline`.
+- Sep 07 15:29:20 - First `meta_window_set_stack_position_no_sync` assertion, **31 seconds after boot**.
+- Sep 07–09 - Assertions accumulate: 4 (Sep 07), 6 (Sep 08), 3 (Sep 09). **13 total, max 6/day** - again under the >8/day alarm.
+- 6 suspend/resume cycles over the boot. Assertion at Sep 08 17:10:02 fired **16 s after** the 17:09:46 resume - same resume-triggered re-stacking pattern noted on 2026-07-08.
+- Sep 09 14:58:32 - Chrome launched from gnome-shell → 14:59:14 assertion → 14:59:45 `Can't update stage views actor ... [MetaSurfaceActorWayland] ... needs an allocation`.
+- Sep 09 15:02:20 - Assertion, then 15:02:25 the **alt-tab switcher fails to lay out**: `Can't update stage views actor unnamed [Gjs_ui_altTab_WindowSwitcherPopup]` / `[Gjs_ui_altTab_WindowSwitcher]` / `[StLabel]` / `[ClutterText]` - the task switcher walking the corrupted stack, same structure as the 2026-05-17 incident.
+- Sep 09 15:39:27 - Final assertion. **Window management dead from here** (user could not close or move windows).
+- Sep 09 15:40:03 - User reboots. gnome-shell (pid 6336) logs `Shutting down GNOME Shell`, then `Connection to xwayland lost`, then `GNOME Shell crashed with signal 11` at 15:40:04 - a segfault **on the shutdown path**, after the freeze, not its cause. No crash dump written (`/var/crash` holds only a Sep 03 Chrome dump).
+- Sep 09 15:40:07 - Clean `systemd-reboot` completed normally.
+
+**Root Cause:** Mutter window-stack corruption (LP #2064709) - fourth recurrence, identical signature to 2026-05-17, 2026-07-01 and 2026-07-08. NOT a kernel panic (zero oops/BUG/soft-lockup/hung-task/rcu-stall in the boot; clean shutdown proves the kernel was healthy), NOT i915 (zero i915/DRM errors - only a benign vgaarb line at boot), NOT the Jun 27 VM split-lock trigger (**no VMware VM ran this boot**; 1 unrelated split-lock line, `split_lock_detect=off` active), NOT GDM auth.
+
+**New findings this incident:**
+1. **Kernel 7.0.0-31 does not fix it.** The bug is in mutter userspace, unaffected by the 6.17 → 7.0 kernel jump. gnome-shell is still `46.0-0ubuntu6~24.04.14`.
+2. **Fires 31 seconds after boot.** The stack code is being hit essentially immediately on this dual-monitor setup (eDP-1 + DP-3, both confirmed connected), not only after long uptime. Corruption starts at login-time window placement.
+3. **Froze at only 2d uptime with 13 assertions.** Shorter than Jul 08 (5d22h / 12) and Jul 01 (2d19h / 126). Neither total count nor uptime alone predicts the freeze reliably; the pattern is simply "it will happen within a few days."
+4. **The 60min idle timeout did not eliminate suspend churn** - 6 suspend/resume cycles still occurred in 2 days, and one assertion landed 16 s after a resume.
+5. **Best recovery yet:** window management was dead but the session still accepted the reboot command, so a clean `systemctl reboot` worked. Keep preferring that over a hard reset. Do NOT restart gnome-shell/gdm on Wayland (2026-03-12 lesson).
+
+**Mitigation status (all still in place, all still insufficient):** Tiling Assistant disabled (`disabled-extensions = ['tiling-assistant@ubuntu.com']`, enabled list empty), snap LibreOffice gone, `split_lock_detect=off` active, idle timeout at 60min.
+
+**Fixes Applied:**
+1. Documented this recurrence and the "kernel 7.0 doesn't fix it / fires 31s after boot" findings.
+
+**Recommended (no upstream fix for mutter 46.x on Noble):**
+1. **Reboot every 2–3 days**, tightened from weekly - this boot froze at 2d 0h. Uptime remains the most actionable signal even though it is imprecise.
+2. The >8/day counter has now missed **three consecutive** freezes (Jul 08: max 3/day, Sep 09: max 6/day). Treat it as a burst detector only, not a warning system.
+3. **Worth evaluating:** upgrading past mutter 46.x is the only real fix path. Noble will not backport it, so the options are a newer Ubuntu release or a PPA/backport of mutter 47+. Everything else is scheduling reboots around a bug that has now fired four times.
+
 ## Firmware & Update Status
 
 **As of 2026-06-28:**
@@ -521,7 +586,7 @@ fwupdmgr get-updates     # pending
 
 - **i915 GPU driver instability**: Atomic update failures confirmed on kernel 6.17.0-19 (2026-03-20). `i915.enable_psr=0`, `i915.enable_dsb=0`, and `i915.enable_dc=0` are all required. Not a kernel-version-fixable issue at this time.
 - **i915 resume instability**: Kernel panic ~25min after resume from s2idle (2026-03-22). Mitigated with `i915.enable_dc=0`. `linux-crashdump` installed for future panic capture.
-- **Mutter window-stack corruption (Wayland)**: `meta_window_set_stack_position_no_sync` assertion accumulates over multi-day uptime, eventually freezes compositor (2026-05-17, **recurred 2026-07-01**). Upstream bug LP #2064709 unfixed in mutter 46.x. Mitigations applied (Tiling Assistant disabled, snap LibreOffice replaced) **held on 2026-07-01 but were insufficient** — the bug still fired 126× that boot. Probable remaining trigger: **VMware Workstation window operations** on the dual-monitor setup. Long-uptime risk remains; reboot before long VMware sessions and/or weekly, and watch the daily assertion counter (>8/day → preemptive reboot).
+- **Mutter window-stack corruption (Wayland)**: `meta_window_set_stack_position_no_sync` assertion accumulates and eventually freezes the compositor (2026-05-17, recurred **2026-07-01, 2026-07-08, 2026-09-09**). Upstream bug LP #2064709, unfixed in mutter 46.x on Noble. **Kernel 7.0.0-31 does not fix it** (bug is in mutter userspace; gnome-shell still 46.0-0ubuntu6~24.04.14). All mitigations (Tiling Assistant disabled, snap LibreOffice removed, `split_lock_detect=off`, 60min idle timeout) are in place and insufficient. Freeze timing is unpredictable: 2d0h/13 assertions (Sep 09), 5d22h/12 (Jul 08), 2d19h/126 (Jul 01); the first assertion fired 31 s after boot on Sep 07. **Reboot every 2-3 days.** The >8/day assertion counter has missed the last three freezes - it is a burst detector, not a warning system. When caught live, prefer a clean `systemctl reboot` over a hard reset; never restart gnome-shell/gdm on Wayland.
 - **Compositor freeze under heavy VM load (Wayland)**: gnome-shell/mutter hangs (no kernel panic) under VMware Windows-VM load; correlated with VM split-lock trap bursts (2026-06-27). Mitigated 2026-06-28: `split_lock_detect=off` kernel param applied, and the `claude`-process block removed from `check-exports.sh` so idle-suspend recovery is no longer defeated.
 - ~~**No fan control**~~: **RESOLVED** - EC fix restores BIOS fan control
 - ~~**No thinkpad_acpi sensors**~~: **RESOLVED** - `/proc/acpi/ibm/thermal` and `/proc/acpi/ibm/fan` now available
