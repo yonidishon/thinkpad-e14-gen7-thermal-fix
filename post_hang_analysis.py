@@ -25,6 +25,17 @@ import json
 from datetime import datetime
 
 
+# Mutter window-stack assertion (LP #2064709) - see CLAUDE.md hang incident log
+MUTTER_ASSERTION = "meta_window_set_stack_position_no_sync"
+
+
+def strip_tz(ts):
+    """Parse an ISO timestamp, dropping any UTC offset, so all comparisons
+    happen between naive datetimes in system local time."""
+    m = re.match(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})", ts or "")
+    return datetime.fromisoformat(m.group(1)) if m else None
+
+
 class Colors:
     RED = '\033[91m'
     GREEN = '\033[92m'
@@ -47,6 +58,12 @@ class PostHangAnalyzer:
             "findings": [],
             "gpu_events": [],
             "gpu_events_near_hang": True,
+            "session_type": None,
+            "mutter_stack_assertions": 0,
+            "mutter_assertions_by_day": {},
+            "mutter_assertion_near_hang": False,
+            "mutter_stage_view_stalls": 0,
+            "mutter_switcher_stalls": 0,
             "thermal_events": [],
             "lid_events": [],
             "gdm_auth_failures": 0,
@@ -311,6 +328,109 @@ class PostHangAnalyzer:
             self.print_finding("ok", "No GPU errors found in previous boot logs")
 
     # ── ACPI / Thermal Analysis ─────────────────────────────────────────
+
+    # ── Mutter Window-Stack Corruption (LP #2064709) ────────────────────
+
+    def analyze_mutter_stack(self):
+        """Detect mutter window-stack corruption (LP #2064709).
+
+        Cause of the 2026-05-17, 2026-07-01, 2026-07-08 and 2026-09-09
+        compositor freezes. The assertion lives in mutter's MetaStack, which
+        is shared by the Wayland and X11 backends, so this check applies to
+        both session types.
+        """
+        self.print_header("Mutter Window-Stack Analysis (LP #2064709)")
+
+        hang_ts = self.report.get("hang_window", {}).get("last_log", "")
+
+        # Which display backend was the session running under? Both units are
+        # mentioned in the journal (the inactive one is logged as skipped), so
+        # match only the one that actually started.
+        started = self.run_cmd(
+            "journalctl -b -1 --no-pager 2>/dev/null | "
+            r"grep -oE 'Started org\.gnome\.Shell@(wayland|x11)\.service'"
+        )
+        if "wayland" in started:
+            session_type = "wayland"
+        elif "x11" in started:
+            session_type = "x11"
+        else:
+            session_type = "unknown"
+        self.report["session_type"] = session_type
+        self.print_finding("info", f"Session backend (previous boot): {session_type}")
+
+        assertions = self.run_cmd(
+            "journalctl -b -1 --no-pager -o short-iso 2>/dev/null | "
+            f"grep '{MUTTER_ASSERTION}'"
+        )
+        lines = [l.strip() for l in assertions.split("\n") if l.strip()]
+        self.report["mutter_stack_assertions"] = len(lines)
+
+        if not lines:
+            self.print_finding("ok", "No mutter window-stack assertions this boot")
+            return
+
+        by_day = {}
+        timestamps = []
+        for line in lines:
+            m = re.match(r"(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})", line)
+            if not m:
+                continue
+            by_day[m.group(1)] = by_day.get(m.group(1), 0) + 1
+            timestamps.append(datetime.fromisoformat(f"{m.group(1)}T{m.group(2)}"))
+        self.report["mutter_assertions_by_day"] = by_day
+
+        peak = max(by_day.values()) if by_day else 0
+        self.print_finding(
+            "error",
+            f"Mutter window-stack assertions: {len(lines)} total, peak {peak}/day"
+        )
+        for day in sorted(by_day):
+            self.print_detail(f"{day}: {by_day[day]}")
+
+        # Did one fire close enough to the freeze to be the trigger?
+        near_hang = False
+        if timestamps and hang_ts:
+            t_hang = strip_tz(hang_ts)
+            if t_hang:
+                gap = min(abs((t_hang - t).total_seconds()) for t in timestamps)
+                self.report["mutter_last_assertion_gap_seconds"] = gap
+                near_hang = gap < 3600
+                if near_hang:
+                    self.print_finding(
+                        "error",
+                        f"Assertion fired {int(gap)}s from the last log - "
+                        "consistent with the compositor jamming on the corrupted stack"
+                    )
+                else:
+                    self.print_detail(
+                        f"  ↳ Nearest assertion is {int(gap / 3600)}h from the hang "
+                        "(accumulating, but likely not the direct trigger)"
+                    )
+        self.report["mutter_assertion_near_hang"] = near_hang
+
+        # Corroborating signature: the window switcher / stage views failing to
+        # lay out is mutter choking while walking the corrupted stack.
+        stalls = self.run_cmd(
+            "journalctl -b -1 --no-pager 2>/dev/null | "
+            "grep -c \"Can't update stage views actor\""
+        )
+        switcher = self.run_cmd(
+            "journalctl -b -1 --no-pager 2>/dev/null | "
+            "grep -c 'Gjs_ui_altTab_WindowSwitcher'"
+        )
+        self.report["mutter_stage_view_stalls"] = int(stalls or 0)
+        self.report["mutter_switcher_stalls"] = int(switcher or 0)
+        if self.report["mutter_switcher_stalls"]:
+            self.print_finding(
+                "warning",
+                f"Alt-tab switcher failed to lay out {self.report['mutter_switcher_stalls']} "
+                "time(s) - the switcher walks the same corrupted stack"
+            )
+        elif self.report["mutter_stage_view_stalls"]:
+            self.print_detail(
+                f"Stage-view allocation stalls: {self.report['mutter_stage_view_stalls']}"
+            )
 
     def analyze_thermal(self):
         self.print_header("ACPI / Thermal Analysis")
@@ -615,6 +735,9 @@ class PostHangAnalyzer:
         gpu_errors = len(self.report["gpu_events"])
         gpu_errors_near_hang = self.report.get("gpu_events_near_hang", True)
         gdm_failures = self.report.get("gdm_auth_failures", 0)
+        mutter_assertions = self.report.get("mutter_stack_assertions", 0)
+        mutter_near_hang = self.report.get("mutter_assertion_near_hang", False)
+        session_type = self.report.get("session_type", "unknown")
         gdm_triggered_by_lid = self.report.get("gdm_triggered_by_lid_open", False)
         has_acpi_failure = any(
             e["type"] == "acpi_ec_failure" for e in self.report["thermal_events"]
@@ -645,6 +768,41 @@ class PostHangAnalyzer:
                 "Update kernel to latest available version",
                 "Report to kernel bugzilla with lockup details",
             ]
+        elif mutter_near_hang and has_no_panic and has_no_lockup_log:
+            cause = (
+                "MUTTER WINDOW-STACK CORRUPTION (LP #2064709). The "
+                "meta_window_set_stack_position_no_sync assertion fired "
+                f"{mutter_assertions} time(s) this boot, the last one within an hour of the "
+                "freeze. mutter's window stack held a negative stack_position, so any "
+                "operation that walks the stack - alt-tab, locking the screen, closing or "
+                "moving a window - jammed the compositor. This is NOT a kernel panic, NOT an "
+                "i915 GPU hang and NOT a GDM auth failure: the kernel stays alive and keeps "
+                "logging while window management is dead."
+            )
+            severity = "HIGH"
+            recommendations = [
+                "Recover with a clean 'systemctl reboot' if the session still accepts it - "
+                "never restart gnome-shell/gdm on Wayland (kills the session, 2026-03-12)",
+                "No upstream fix exists for mutter 46.x on Noble; upgrading past mutter 46 "
+                "is the only real fix path",
+                "Reboot every 2-3 days - this freeze has recurred at 2d0h, 2d19h and 5d22h uptime",
+                "The >8/day assertion counter is a burst detector only: it missed the "
+                "2026-07-08 (peak 3/day) and 2026-09-09 (peak 6/day) freezes",
+                "Same root cause as the 2026-05-17, 2026-07-01, 2026-07-08 and 2026-09-09 hangs",
+            ]
+            if session_type == "x11":
+                recommendations.insert(
+                    0,
+                    "NOTE: this was an X11 session - the X11 trial did NOT eliminate the bug. "
+                    "MetaStack is shared by both backends, so mutter 47+ is the remaining option",
+                )
+            elif session_type == "wayland":
+                recommendations.insert(
+                    2,
+                    "TRY: switch to an X11 session (gear icon at the GDM login screen). It does "
+                    "not remove the buggy code but drops the Wayland-specific trigger paths, and "
+                    "gnome-shell can be restarted in place there (Alt+F2, r) instead of rebooting",
+                )
         elif gdm_failures > 0 and self.report.get("gdm_events_near_hang", True) and (gpu_errors == 0 or not gpu_errors_near_hang):
             # GDM auth failure: lock screen unresponsive but mouse still works
             # GPU errors exist but are hours old — not the direct cause
@@ -721,6 +879,13 @@ class PostHangAnalyzer:
                     "input becomes unresponsive even if kernel is fine), silent kernel lockup "
                     "at hardware/driver level, or i915 driver freeze without panic."
                 )
+                if mutter_assertions:
+                    cause += (
+                        f" NOTE: {mutter_assertions} mutter window-stack assertion(s) "
+                        "(LP #2064709) accumulated this boot but none fired within an hour "
+                        "of the freeze, so they are background corruption rather than the "
+                        "confirmed trigger."
+                    )
                 severity = "MEDIUM"
                 recommendations = [
                     "Check /var/crash/ for crash dumps: ls /var/crash/",
@@ -813,6 +978,7 @@ class PostHangAnalyzer:
         self.collect_system_info()
         self.analyze_boot_history()
         self.analyze_gpu_events()
+        self.analyze_mutter_stack()
         self.analyze_thermal()
         self.analyze_idle_state()
         self.analyze_gdm_auth()

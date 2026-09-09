@@ -44,7 +44,7 @@ This repository contains diagnostic and monitoring tools for analyzing and mitig
 To check temperatures now use: `cat /proc/acpi/ibm/thermal` or `cat /proc/acpi/ibm/fan`.
 
 ### Post-Hang Analysis
-- **`post_hang_analysis.py`**: Comprehensive post-reboot analysis script designed to run immediately after a hard reset. Analyzes the previous boot's journalctl logs to identify: i915 GPU errors (cursor failures, atomic update failures, DSB errors, GPU hangs), ACPI/EC thermal failures, lid/suspend state, kernel lockups, OOM events, and network interface churn. Outputs root cause determination with severity rating and actionable recommendations. Supports `--save` (JSON report to `reports/`) and `--json` (stdout) output modes.
+- **`post_hang_analysis.py`**: Comprehensive post-reboot analysis script designed to run immediately after a hard reset. Analyzes the previous boot's journalctl logs to identify: i915 GPU errors (cursor failures, atomic update failures, DSB errors, GPU hangs), ACPI/EC thermal failures, lid/suspend state, kernel lockups, OOM events, and network interface churn. Outputs root cause determination with severity rating and actionable recommendations. **[ADDED 2026-09-09] Mutter window-stack check (LP #2064709):** counts `meta_window_set_stack_position_no_sync` assertions per day, reports whether one fired within an hour of the freeze, detects the corroborating alt-tab/stage-view allocation stalls, and records which display backend the session ran under (`session_type`: wayland/x11). Before this the script returned "Unable to determine exact root cause" on every one of the four mutter freezes. Supports `--save` (JSON report to `reports/`) and `--json` (stdout) output modes.
 
 ### Installation & Setup
 - **`install_temp_monitor.sh`**: Interactive installer that offers systemd service or autostart desktop entry installation methods for the temperature monitor.
@@ -554,6 +554,46 @@ journalctl --since "today" | grep -c "meta_window_set_stack_position_no_sync"
 1. **Reboot every 2–3 days**, tightened from weekly - this boot froze at 2d 0h. Uptime remains the most actionable signal even though it is imprecise.
 2. The >8/day counter has now missed **three consecutive** freezes (Jul 08: max 3/day, Sep 09: max 6/day). Treat it as a burst detector only, not a warning system.
 3. **Worth evaluating:** upgrading past mutter 46.x is the only real fix path. Noble will not backport it, so the options are a newer Ubuntu release or a PPA/backport of mutter 47+. Everything else is scheduling reboots around a bug that has now fired four times.
+
+## Active Experiment: X11 Session Trial (started 2026-09-09)
+
+**Hypothesis:** switching from Wayland to an X11 session reduces or eliminates the mutter window-stack freezes.
+
+**Rationale and limits:** `meta_window_set_stack_position_no_sync` lives in mutter's `MetaStack`, which is shared by
+the Wayland and X11 backends - so X11 does **not** remove the buggy code. What it removes is the Wayland-specific
+trigger surface (`xdg_surface` geometry from Wayland clients, XWayland handling, the Wayland surface actors). The
+Sep 09 logs point at that layer: every assertion was followed within seconds by
+`Can't update stage views actor ... [MetaSurfaceActorWayland]` and by the alt-tab actors failing to allocate.
+
+**Why this machine is a reasonable candidate:**
+- `ubuntu-xorg.desktop` present, `xserver-xorg-core 21.1.12` installed - nothing to install.
+- Both outputs are scale 1 (eDP-1 1920x1200, DP-3 1920x1080), no fractional scaling in `monitors.xml`, so the usual
+  mixed-DPI reason to avoid X11 does not apply.
+- VMware Workstation behaves better on X11, and VM window operations were the suspected 2026-07-01 trigger.
+
+**Consolation prize regardless of outcome:** on X11 gnome-shell restarts in place (Alt+F2, `r`) without killing the
+session. A compositor freeze could become a seconds-long recovery instead of a reboot.
+
+**How to switch:** log out, click the gear icon on the GDM password screen, pick "Ubuntu on Xorg". Per-login choice,
+no config edits, reversible at the next login.
+
+**Success check** - the first assertion fired 31 s after boot on Wayland, so the verdict comes in a day, not a week:
+```bash
+journalctl -b 0 | grep -c meta_window_set_stack_position_no_sync   # 0 after a full day of use = promising
+echo $XDG_SESSION_TYPE                                             # confirm 'x11'
+```
+Exercise the known triggers while testing: move windows between monitors, alt-tab heavily, lock the screen.
+
+**Verify the right DDX driver got picked** (`xserver-xorg-video-intel` is installed - a 2021 snapshot that predates
+Arrow Lake and is known-bad on modern Intel; Xorg should fall back to `modesetting`):
+```bash
+grep -iE "Loading.*(modesetting|intel)_drv" /var/log/Xorg.0.log
+```
+If it loaded `intel_drv`, remove the package (`sudo apt remove xserver-xorg-video-intel`) and log in again.
+
+**Known cost:** touchpad workspace-swipe gestures degrade on X11. Kernel i915 params are unaffected.
+
+**Result:** _pending - record the assertion count and outcome here._
 
 ## Firmware & Update Status
 
