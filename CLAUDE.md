@@ -555,7 +555,7 @@ journalctl --since "today" | grep -c "meta_window_set_stack_position_no_sync"
 2. The >8/day counter has now missed **three consecutive** freezes (Jul 08: max 3/day, Sep 09: max 6/day). Treat it as a burst detector only, not a warning system.
 3. **Worth evaluating:** upgrading past mutter 46.x is the only real fix path. Noble will not backport it, so the options are a newer Ubuntu release or a PPA/backport of mutter 47+. Everything else is scheduling reboots around a bug that has now fired four times.
 
-## Active Experiment: X11 Session Trial (started 2026-09-09)
+## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
 **Hypothesis:** switching from Wayland to an X11 session reduces or eliminates the mutter window-stack freezes.
 
@@ -579,9 +579,13 @@ no config edits, reversible at the next login.
 
 **Success check** - the first assertion fired 31 s after boot on Wayland, so the verdict comes in a day, not a week:
 ```bash
-journalctl -b 0 | grep -c meta_window_set_stack_position_no_sync   # 0 after a full day of use = promising
+# Use an ABSOLUTE datetime for the X11 login. A bare "16:13" resolves to *today* 16:13,
+# which silently shrinks the window to a few hours and returns a meaningless 0.
+journalctl -b 0 --since "2026-09-09 16:13:28" | grep -c meta_window_set_stack_position_no_sync
 echo $XDG_SESSION_TYPE                                             # confirm 'x11'
 ```
+`journalctl -b 0` alone also spans the Wayland session logged out of earlier in the same boot, so it
+double-counts pre-switch assertions - always bound it by the X11 login time or the X11 gnome-shell pid.
 Exercise the known triggers while testing: move windows between monitors, alt-tab heavily, lock the screen.
 
 **Verify the right DDX driver got picked** (`xserver-xorg-video-intel` is installed - a 2021 snapshot that predates
@@ -598,10 +602,33 @@ Xorg 21.1.12, only `(EE)` line is a benign `open /dev/fb0: Permission denied`. N
 
 **Known cost:** touchpad workspace-swipe gestures degrade on X11. Kernel i915 params are unaffected.
 
-**Result:** _pending._ First X11 login 2026-09-09 16:13. Note when counting assertions that
-`journalctl -b 0` also covers the Wayland session logged out of earlier in the same boot - filter by the
-X11 gnome-shell pid or by time. On this boot the 3 assertions (15:40:44, 15:40:50, 15:41:51, pid 3062)
-all predate the X11 login; **0 in the first 33 min of X11.**
+**Result (checked 2026-09-13 22:41, 4d 7h into the X11 session): 0 assertions. No freeze.**
+
+- `journalctl -b 0 --since "2026-09-09 16:13:28" | grep -c meta_window_set_stack_position_no_sync` → **0**.
+  The only 3 on this boot (15:40:44, 15:40:50, 15:41:51, pid 3062) all predate the X11 login.
+- **gnome-shell pid 15112 alive the entire 4d 7h** - no crash, no restart, no signal 11, no crash dump.
+- 2 suspend/resume cycles survived. On Wayland a resume was a documented assertion trigger
+  (Sep 08 17:10:02 fired 16 s after a resume).
+- 0 `Ping serial ... was reused for window`, 0 kernel oops/BUG/soft-lockup/hung-task/rcu-stall,
+  1 benign i915 cursor-update failure.
+- 83 `Can't update stage views` warnings remain, but they are all paired
+  `MetaWindowActorX11`/`MetaSurfaceActorX11` (41 each) - **0 `MetaSurfaceActorWayland` and 0 `altTab` actors.**
+  The alt-tab switcher failing to allocate was the freeze-adjacent signature on 2026-05-17 and 2026-09-09;
+  it has not occurred once. These X11 warnings appear with no accompanying stack assertion.
+
+**How strong is this?** The four Wayland freezes hit at 2d0h, 2d19h, 5d22h and 6.8d uptime, and the first
+assertion always fired within minutes of login (31 s on Sep 07). 4d 7h with **zero** assertions is past two of
+those four marks and inside the range of the other two - strong, not yet conclusive. Re-check at ~2 weeks.
+
+**Important caveat:** `meta_window_set_stack_position_no_sync` lives in mutter's `MetaStack`, shared by both
+backends, so X11 does **not** remove the buggy code. What it removes is the Wayland trigger surface
+(`xdg_surface` geometry, XWayland handling, Wayland surface actors). A future X11-side trigger is possible.
+
+**Cost actually observed:** none noted beyond the known touchpad workspace-swipe degradation.
+
+**Recommendation:** stay on X11. Keep the reboot-every-2-3-days habit until the 2-week mark, then relax it if
+the count is still 0. Verify `echo $XDG_SESSION_TYPE` after every login - the Xorg choice is per-login and GDM
+silently reverts to Wayland if the gear icon is not set.
 
 ## Firmware & Update Status
 
@@ -635,7 +662,7 @@ fwupdmgr get-updates     # pending
 
 - **i915 GPU driver instability**: Atomic update failures confirmed on kernel 6.17.0-19 (2026-03-20). `i915.enable_psr=0`, `i915.enable_dsb=0`, and `i915.enable_dc=0` are all required. Not a kernel-version-fixable issue at this time.
 - **i915 resume instability**: Kernel panic ~25min after resume from s2idle (2026-03-22). Mitigated with `i915.enable_dc=0`. `linux-crashdump` installed for future panic capture.
-- **Mutter window-stack corruption (Wayland)**: `meta_window_set_stack_position_no_sync` assertion accumulates and eventually freezes the compositor (2026-05-17, recurred **2026-07-01, 2026-07-08, 2026-09-09**). Upstream bug LP #2064709, unfixed in mutter 46.x on Noble. **Kernel 7.0.0-31 does not fix it** (bug is in mutter userspace; gnome-shell still 46.0-0ubuntu6~24.04.14). All mitigations (Tiling Assistant disabled, snap LibreOffice removed, `split_lock_detect=off`, 60min idle timeout) are in place and insufficient. Freeze timing is unpredictable: 2d0h/13 assertions (Sep 09), 5d22h/12 (Jul 08), 2d19h/126 (Jul 01); the first assertion fired 31 s after boot on Sep 07. **Reboot every 2-3 days.** The >8/day assertion counter has missed the last three freezes - it is a burst detector, not a warning system. When caught live, prefer a clean `systemctl reboot` over a hard reset; never restart gnome-shell/gdm on Wayland.
+- **Mutter window-stack corruption (Wayland)**: `meta_window_set_stack_position_no_sync` assertion accumulates and eventually freezes the compositor (2026-05-17, recurred **2026-07-01, 2026-07-08, 2026-09-09**). Upstream bug LP #2064709, unfixed in mutter 46.x on Noble. **Kernel 7.0.0-31 does not fix it** (bug is in mutter userspace; gnome-shell still 46.0-0ubuntu6~24.04.14). All mitigations (Tiling Assistant disabled, snap LibreOffice removed, `split_lock_detect=off`, 60min idle timeout) are in place and insufficient. Freeze timing is unpredictable: 2d0h/13 assertions (Sep 09), 5d22h/12 (Jul 08), 2d19h/126 (Jul 01); the first assertion fired 31 s after boot on Sep 07. **Mitigated 2026-09-09 by switching to an X11 session** - 0 assertions in the first 4d 7h on X11 vs. one within 31 s of every Wayland boot (see the X11 Session Trial section). X11 does not remove the buggy `MetaStack` code, only the Wayland trigger surface. Keep rebooting every 2-3 days until the 2-week mark. The >8/day assertion counter missed the last three Wayland freezes - it is a burst detector, not a warning system. When caught live, prefer a clean `systemctl reboot` over a hard reset; never restart gnome-shell/gdm on Wayland (on X11, Alt+F2 `r` restarts the shell in place).
 - **Compositor freeze under heavy VM load (Wayland)**: gnome-shell/mutter hangs (no kernel panic) under VMware Windows-VM load; correlated with VM split-lock trap bursts (2026-06-27). Mitigated 2026-06-28: `split_lock_detect=off` kernel param applied, and the `claude`-process block removed from `check-exports.sh` so idle-suspend recovery is no longer defeated.
 - ~~**No fan control**~~: **RESOLVED** - EC fix restores BIOS fan control
 - ~~**No thinkpad_acpi sensors**~~: **RESOLVED** - `/proc/acpi/ibm/thermal` and `/proc/acpi/ibm/fan` now available
