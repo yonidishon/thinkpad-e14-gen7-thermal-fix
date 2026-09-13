@@ -632,13 +632,15 @@ silently reverts to Wayland if the gear icon is not set.
 
 ## Firmware & Update Status
 
-**As of 2026-06-28:**
+**As of 2026-09-14:**
 
-- **System BIOS:** `R30ET55W` (1.55), dated 2026-01-07. No update available in fwupd (`fwupdmgr get-updates` → System Firmware: no update).
-- **Secure Boot:** **disabled** (`secureboot: Secure boot disabled` in boot log).
-- **Last firmware flash:** WD SN740 SSD firmware, 2026-04-29 (`fwupdmgr get-history`). Nothing flashed since.
-- **Pending firmware update (not applied, left intentionally):** UEFI dbx (Secure Boot revocation database) `20250902 → 20260402`. Low priority / moot while Secure Boot is off. Apply with `fwupdmgr update` only if Secure Boot is re-enabled.
+- **System BIOS:** `R30ET55W` (1.55), dated 2026-01-07 (`/sys/class/dmi/id/bios_version`). Still no update in fwupd — `fwupdmgr get-updates` lists `LENOVO 21SX005CIV` under "Devices with no available firmware updates". Lenovo does not publish every E14 Gen 7 BIOS to LVFS; the Lenovo support page for 21SX is the authoritative source (that is the channel used for the `r30uj55wd.iso` flash that fixed the EC in March). A real BIOS capsule flash needs AC power and a charged battery.
+- **Secure Boot:** **disabled** (`mokutil --sb-state` → `SecureBoot disabled`).
+- **UEFI dbx:** installed version is now **`20260402`** — the update that was pending as of 2026-06-28 got applied at some point.
+- **Pending firmware update (not applied, left intentionally 2026-09-14):** UEFI dbx `20260402 → 20260707` (Microsoft-signed, 17.3 kB, 1 s install, needs reboot). Adds forbidden signatures for vulnerable New Horizon Datasys and EAZ Solution bootloaders. **Moot while Secure Boot is off** — the dbx is only consulted when Secure Boot is enforcing. Apply with `fwupdmgr update` if Secure Boot is ever re-enabled.
 - **Microcode:** `amd64-microcode` was upgraded 2026-06-26, but this is an **Intel** Arrow Lake CPU — that package is inert here. Boot log shows `x86/CPU: Model not found in latest microcode list` (no Intel microcode update bundled for this CPU yet).
+
+**Where firmware-update notifications come from:** `fwupd-refresh.service` polls LVFS and writes `/run/motd.d/85-fwupd`, which prints at terminal login ("1 device has a firmware upgrade available"). It scrolls away and is easy to miss — re-read it any time with `cat /run/motd.d/85-fwupd`. The same updates appear in GNOME Software → Updates.
 
 **To review recent updates:**
 ```bash
@@ -647,6 +649,8 @@ grep -E "Start-Date|Commandline|Upgrade:|Install:" /var/log/apt/history.log
 # Firmware
 fwupdmgr get-history     # past flashes
 fwupdmgr get-updates     # pending
+cat /run/motd.d/85-fwupd # the login notification, re-read
+mokutil --sb-state       # Secure Boot state (decides whether dbx matters)
 ```
 
 ## Temperature Thresholds
