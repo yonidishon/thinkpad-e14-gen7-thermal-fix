@@ -635,7 +635,8 @@ silently reverts to Wayland if the gear icon is not set.
 **As of 2026-09-14:**
 
 - **System BIOS (installed):** `R30ET55W` (1.55), dated 2026-01-07 (`/sys/class/dmi/id/bios_version`). Still no update in fwupd — `fwupdmgr get-updates` lists `LENOVO 21SX005CIV` under "Devices with no available firmware updates". Lenovo does not publish every E14 Gen 7 BIOS to LVFS; the Lenovo support page for 21SX is the authoritative source (that is the channel used for the `r30uj55wd.iso` flash that fixed the EC in March). A real BIOS capsule flash needs AC power and a charged battery.
-- **[NOT APPLIED — user-reported 2026-09-14] Newer BIOS available on Lenovo's site:** https://support.lenovo.com/us/en/downloads/ds574642 — page date reported as `11/08/2026`. **Unverified:** the page returns HTTP 403 to automated fetches, so the version string and changelog were not read; the date is also format-ambiguous (US `MM/DD` would be Nov 8 2026, which is in the future — so it most likely reads as **11 Aug 2026**, ~7 months newer than the installed 1.55). Confirm the version and "what's new" list in a browser before flashing.
+- **[NOT APPLIED — identified 2026-09-15] Newer BIOS available:** download page https://support.lenovo.com/us/en/downloads/ds574642 (page date reported as `11/08/2026`; the page itself returns HTTP 403 to automated fetches, so the changelog was never read). Direct ISO link from the page: **https://download.lenovo.com/pccbbs/mobiles/r30uj58wd.iso** — confirmed live 2026-09-15 (HTTP 200, 106,278,912 bytes, `Last-Modified: 2026-06-05`). By the naming convention below this is version **58 → would report as `R30ET58W` (1.58)**, three releases up from the installed 1.55.
+- **A newer ISO also exists on the CDN: `r30uj59wd.iso`** (HTTP 200, same 106,278,912 bytes, `Last-Modified: 2026-07-28`) → would be `R30ET59W` (1.59). It is **not confirmed to be linked from the support page** — it was found by probing the URL pattern, and Lenovo does stage files before publishing. `r30uj60wd.iso` and up are 404, so 59 is the newest that exists. Note the reported page date (~11 Aug 2026) is *later* than the 59 file's mtime (28 Jul), which hints the page may actually be offering 59 rather than 58 — worth checking which one the page links before downloading. No `.txt` readme is published for either (all naming variants 404), so the changelog is only visible on the support page.
   - **Why it may be worth applying:** every EC/thermal fix on this machine so far came from a BIOS flash (the 2026-03-19 `r30uj55wd.iso` update fixed the EC outright). A newer BIOS could also affect the Arrow Lake-P display/i915 behaviour that `i915.enable_psr=0` / `enable_dsb=0` / `enable_dc=0` work around.
   - **Why it will not fix the main open bug:** the mutter window-stack freezes (LP #2064709) are a userspace mutter defect — a BIOS update cannot affect them. The X11 switch is the mitigation there.
   - **The "Windows 11" OS label on the download page is not a blocker.** Lenovo publishes two payloads for the same BIOS: a Windows `.exe` flasher (what the OS field describes) and a **bootable CD ISO** that runs outside any OS. Confirmed 2026-09-14 that ds574642 still offers the ISO.
@@ -658,7 +659,8 @@ and expect the BIOS to then report as `R30ET<NN>W`.
 - The 2026-03-19 flash went `R30ET38W` (1.12) → `R30ET55W` (1.55) via `r30uj55wd.iso`, **no Windows involved**. See README.md "BIOS Update Status".
 - Lenovo BIOS ISOs are **El Torito floppy-emulation images** — `dd`-ing the `.iso` straight to a USB stick does not produce a bootable stick. Convert first:
   ```bash
-  geteltorito -o bios.img r30uj<NN>wd.iso   # apt install genisoimage
+  sudo apt install genisoimage             # provides geteltorito (not currently installed)
+  geteltorito -o bios.img r30uj<NN>wd.iso
   sudo dd if=bios.img of=/dev/sdX bs=4M status=progress && sync
   ```
   (The medium used in March was not recorded — if it was a real CD, the USB path is untested here.)
