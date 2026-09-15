@@ -638,7 +638,33 @@ silently reverts to Wayland if the gear icon is not set.
 - **[NOT APPLIED — user-reported 2026-09-14] Newer BIOS available on Lenovo's site:** https://support.lenovo.com/us/en/downloads/ds574642 — page date reported as `11/08/2026`. **Unverified:** the page returns HTTP 403 to automated fetches, so the version string and changelog were not read; the date is also format-ambiguous (US `MM/DD` would be Nov 8 2026, which is in the future — so it most likely reads as **11 Aug 2026**, ~7 months newer than the installed 1.55). Confirm the version and "what's new" list in a browser before flashing.
   - **Why it may be worth applying:** every EC/thermal fix on this machine so far came from a BIOS flash (the 2026-03-19 `r30uj55wd.iso` update fixed the EC outright). A newer BIOS could also affect the Arrow Lake-P display/i915 behaviour that `i915.enable_psr=0` / `enable_dsb=0` / `enable_dc=0` work around.
   - **Why it will not fix the main open bug:** the mutter window-stack freezes (LP #2064709) are a userspace mutter defect — a BIOS update cannot affect them. The X11 switch is the mitigation there.
+  - **The "Windows 11" OS label on the download page is not a blocker.** Lenovo publishes two payloads for the same BIOS: a Windows `.exe` flasher (what the OS field describes) and a **bootable CD ISO** that runs outside any OS. Confirmed 2026-09-14 that ds574642 still offers the ISO.
   - **If flashed:** record the new version here, re-check `/proc/cmdline` and the i915 workarounds still apply, and note whether the `Cursor update failed` events change.
+
+**BIOS file naming convention (ThinkPad E14 Gen 7, type 21SX):**
+
+The bootable ISO and the resulting version string use different two-letter codes for the same release:
+
+| | Pattern | 2026-03-19 flash |
+|---|---|---|
+| Bootable CD ISO (what to download) | `r30uj<NN>wd.iso` | `r30uj55wd.iso` |
+| Resulting `/sys/class/dmi/id/bios_version` | `R30ET<NN>W` | `R30ET55W (1.55)` |
+
+`r30` is the platform prefix and `<NN>` the version (55 = 1.55); `UJ` marks the bootable-CD variant where
+`ET` appears in the reported version string. So for any version on the download page, grab `r30uj<NN>wd.iso`
+and expect the BIOS to then report as `R30ET<NN>W`.
+
+**Flashing notes:**
+- The 2026-03-19 flash went `R30ET38W` (1.12) → `R30ET55W` (1.55) via `r30uj55wd.iso`, **no Windows involved**. See README.md "BIOS Update Status".
+- Lenovo BIOS ISOs are **El Torito floppy-emulation images** — `dd`-ing the `.iso` straight to a USB stick does not produce a bootable stick. Convert first:
+  ```bash
+  geteltorito -o bios.img r30uj<NN>wd.iso   # apt install genisoimage
+  sudo dd if=bios.img of=/dev/sdX bs=4M status=progress && sync
+  ```
+  (The medium used in March was not recorded — if it was a real CD, the USB path is untested here.)
+- Flashing needs **AC power connected and a charged battery**; the flasher refuses otherwise.
+- **Do not attempt the Windows `.exe` from the VMware Windows VM** — a guest cannot reach the host's SPI flash.
+- fwupd/LVFS is **not** a path for this model's system firmware (`fwupdmgr get-updates` reports no update for `LENOVO 21SX005CIV`); the Lenovo download page is the only channel.
 - **Secure Boot:** **disabled** (`mokutil --sb-state` → `SecureBoot disabled`).
 - **UEFI dbx:** installed version is now **`20260402`** — the update that was pending as of 2026-06-28 got applied at some point.
 - **Pending firmware update (not applied, left intentionally 2026-09-14):** UEFI dbx `20260402 → 20260707` (Microsoft-signed, 17.3 kB, 1 s install, needs reboot). Adds forbidden signatures for vulnerable New Horizon Datasys and EAZ Solution bootloaders. **Moot while Secure Boot is off** — the dbx is only consulted when Secure Boot is enforcing. Apply with `fwupdmgr update` if Secure Boot is ever re-enabled.
