@@ -662,6 +662,16 @@ silently reverts to Wayland if the gear icon is not set.
 - **Will NOT fix the open issues here.** Nothing in 1.56–1.59 mentions graphics, display, or Arrow Lake-P — so it should not be expected to affect the i915 atomic-update/cursor failures that `i915.enable_psr=0` / `enable_dsb=0` / `enable_dc=0` work around. And the mutter window-stack freezes are userspace, untouchable by firmware.
 - **The one real draw is CPU microcode** (updated in both 1.58 and 1.59). The boot log reports `x86/CPU: Model not found in latest microcode list` and `amd64-microcode` is inert on this Intel part — so **a BIOS flash is currently the only microcode path for this CPU.** Plus a security fix (LEN-205821) and an EC bump to 1.59.
 - The `.txt`/`.html` readme is published, but no plain-text changelog exists at the `r30uj<NN>wd.txt` path (404 for all variants tried) — use the `.html` readme URL pattern above instead.
+
+**DECISION 2026-09-15: not updating. Staying on 1.55.** Rationale: nothing in 1.56–1.59 addresses any open
+issue on this machine (no graphics/display entries; the mutter freezes are userspace), the flash is one-way
+(no downgrade past 1.55), and the EC — the component that was broken until the 1.55 flash repaired it — would
+be bumped 1.55 → 1.59 with nothing to gain. The CPU-microcode and LEN-205821 security updates are the only
+real upside and do not outweigh that risk today.
+
+**Revisit if any of these change:** a future release notes a graphics/display or Arrow Lake-P fix; a microcode
+vulnerability becomes relevant in practice; or the EC/thermal misbehaves again (in which case a newer BIOS
+becomes a diagnostic option rather than a gamble).
   - **Why it may be worth applying:** every EC/thermal fix on this machine so far came from a BIOS flash (the 2026-03-19 `r30uj55wd.iso` update fixed the EC outright). A newer BIOS could also affect the Arrow Lake-P display/i915 behaviour that `i915.enable_psr=0` / `enable_dsb=0` / `enable_dc=0` work around.
   - **Why it will not fix the main open bug:** the mutter window-stack freezes (LP #2064709) are a userspace mutter defect — a BIOS update cannot affect them. The X11 switch is the mitigation there.
   - **The "Windows 11" OS label on the download page is not a blocker.** Lenovo publishes two payloads for the same BIOS: a Windows `.exe` flasher (what the OS field describes) and a **bootable CD ISO** that runs outside any OS. Confirmed 2026-09-14 that ds574642 still offers the ISO.
