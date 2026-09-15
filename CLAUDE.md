@@ -635,8 +635,33 @@ silently reverts to Wayland if the gear icon is not set.
 **As of 2026-09-14:**
 
 - **System BIOS (installed):** `R30ET55W` (1.55), dated 2026-01-07 (`/sys/class/dmi/id/bios_version`). Still no update in fwupd — `fwupdmgr get-updates` lists `LENOVO 21SX005CIV` under "Devices with no available firmware updates". Lenovo does not publish every E14 Gen 7 BIOS to LVFS; the Lenovo support page for 21SX is the authoritative source (that is the channel used for the `r30uj55wd.iso` flash that fixed the EC in March). A real BIOS capsule flash needs AC power and a charged battery.
-- **[NOT APPLIED — identified 2026-09-15] Newer BIOS available:** download page https://support.lenovo.com/us/en/downloads/ds574642 (page date reported as `11/08/2026`; the page itself returns HTTP 403 to automated fetches, so the changelog was never read). Direct ISO link from the page: **https://download.lenovo.com/pccbbs/mobiles/r30uj58wd.iso** — confirmed live 2026-09-15 (HTTP 200, 106,278,912 bytes, `Last-Modified: 2026-06-05`). By the naming convention below this is version **58 → would report as `R30ET58W` (1.58)**, three releases up from the installed 1.55.
-- **A newer ISO also exists on the CDN: `r30uj59wd.iso`** (HTTP 200, same 106,278,912 bytes, `Last-Modified: 2026-07-28`) → would be `R30ET59W` (1.59). It is **not confirmed to be linked from the support page** — it was found by probing the URL pattern, and Lenovo does stage files before publishing. `r30uj60wd.iso` and up are 404, so 59 is the newest that exists. Note the reported page date (~11 Aug 2026) is *later* than the 59 file's mtime (28 Jul), which hints the page may actually be offering 59 rather than 58 — worth checking which one the page links before downloading. No `.txt` readme is published for either (all naming variants 404), so the changelog is only visible on the support page.
+- **[NOT APPLIED — identified 2026-09-15] Newer BIOS available: 1.59 (`R30ET59W`), released 2026-08-11.**
+  - Download page: https://support.lenovo.com/us/en/downloads/ds574642 (403s to automated fetches).
+  - Bootable ISO: **https://download.lenovo.com/pccbbs/mobiles/r30uj59wd.iso** — confirmed live 2026-09-15 (HTTP 200, 106,278,912 bytes, `Last-Modified: 2026-07-28`).
+  - Readme (fetchable, unlike the support page): **https://download.lenovo.com/pccbbs/mobiles/r30uj59w.html**
+  - The page date reported as `11/08/2026` is **DD/MM = 11 Aug 2026**, the 1.59 release date — so the page is offering **1.59**, not 1.58. (`r30uj58wd.iso` also exists, mtime 2026-06-05 → 1.58; `r30uj60wd.iso` and up are 404.)
+  - Covers ThinkPad E14 Gen 7 (21SX, 21SY), E16 Gen 3 (21SR, 21SS), L14p Gen 6 (21UA).
+
+**BIOS 1.59 package contents (from the readme):**
+
+| Component | Version |
+|---|---|
+| UEFI BIOS | 1.59 (`R30ET59W` / `R31ET59W`) |
+| System Firmware | 1.59 (`R30SG59W`) |
+| ECP (Embedded Controller Program) | 1.59 (`R30HT59W` / `R31HT59W`) |
+
+**Change history 1.55 → 1.59 (verbatim-ish from the readme):**
+- **1.59** — CPU microcode updated (LEN-213835) [Important]; FIT InROM diagnostics → 04.47.000 [New].
+- **1.58** — CPU microcode update [Important]; security vulnerability LEN-205821 [Important]; Power Delivery firmware → 1.08 [Important]; Lenovo Cloud firmware update support [New]; diagnostics → 04.46.001.
+- **1.57** — copyright → 2026; diagnostics → 04.45.001; UEFI CA updated for Lenovo Cloud; added Microsoft Option ROM UEFI CA 2023.
+- **1.55** (installed) — CPU microcode [Important]; security vulnerability LEN-208001 [Important]; diagnostics → 04.44.000; **"Linux ACPI EC access issue fixed" [Fix]** ← this is the entry that corresponds to the 2026-03-19 EC repair documented in this repo.
+
+**Decision notes for 1.59:**
+- **Prerequisite met:** the readme states 1.55 must be installed before applying this package. Installed version is exactly 1.55.
+- **Irreversible:** "After updating to System Firmware version 1.55, downgrade to previous versions impossible." Already past that gate, but it also means there is no way back from 1.59.
+- **Will NOT fix the open issues here.** Nothing in 1.56–1.59 mentions graphics, display, or Arrow Lake-P — so it should not be expected to affect the i915 atomic-update/cursor failures that `i915.enable_psr=0` / `enable_dsb=0` / `enable_dc=0` work around. And the mutter window-stack freezes are userspace, untouchable by firmware.
+- **The one real draw is CPU microcode** (updated in both 1.58 and 1.59). The boot log reports `x86/CPU: Model not found in latest microcode list` and `amd64-microcode` is inert on this Intel part — so **a BIOS flash is currently the only microcode path for this CPU.** Plus a security fix (LEN-205821) and an EC bump to 1.59.
+- The `.txt`/`.html` readme is published, but no plain-text changelog exists at the `r30uj<NN>wd.txt` path (404 for all variants tried) — use the `.html` readme URL pattern above instead.
   - **Why it may be worth applying:** every EC/thermal fix on this machine so far came from a BIOS flash (the 2026-03-19 `r30uj55wd.iso` update fixed the EC outright). A newer BIOS could also affect the Arrow Lake-P display/i915 behaviour that `i915.enable_psr=0` / `enable_dsb=0` / `enable_dc=0` work around.
   - **Why it will not fix the main open bug:** the mutter window-stack freezes (LP #2064709) are a userspace mutter defect — a BIOS update cannot affect them. The X11 switch is the mitigation there.
   - **The "Windows 11" OS label on the download page is not a blocker.** Lenovo publishes two payloads for the same BIOS: a Windows `.exe` flasher (what the OS field describes) and a **bootable CD ISO** that runs outside any OS. Confirmed 2026-09-14 that ds574642 still offers the ISO.
@@ -646,14 +671,24 @@ silently reverts to Wayland if the gear icon is not set.
 
 The bootable ISO and the resulting version string use different two-letter codes for the same release:
 
-| | Pattern | 2026-03-19 flash |
-|---|---|---|
-| Bootable CD ISO (what to download) | `r30uj<NN>wd.iso` | `r30uj55wd.iso` |
-| Resulting `/sys/class/dmi/id/bios_version` | `R30ET<NN>W` | `R30ET55W (1.55)` |
+| | Pattern | 2026-03-19 flash | 1.59 |
+|---|---|---|---|
+| Bootable CD ISO (what to download) | `r30uj<NN>wd.iso` | `r30uj55wd.iso` | `r30uj59wd.iso` |
+| Readme (HTML, fetchable) | `r30uj<NN>w.html` | — | `r30uj59w.html` |
+| Resulting `/sys/class/dmi/id/bios_version` | `R30ET<NN>W` | `R30ET55W (1.55)` | `R30ET59W (1.59)` |
 
-`r30` is the platform prefix and `<NN>` the version (55 = 1.55); `UJ` marks the bootable-CD variant where
-`ET` appears in the reported version string. So for any version on the download page, grab `r30uj<NN>wd.iso`
-and expect the BIOS to then report as `R30ET<NN>W`.
+Both live under `https://download.lenovo.com/pccbbs/mobiles/`. `r30` is the platform prefix and `<NN>` the
+version (55 = 1.55); `UJ` marks the bootable-media variant where `ET` appears in the reported version string.
+Confirmed against the 1.59 readme, which lists the UEFI BIOS as `R30ET59W`.
+
+**Do not confuse the three component codes** — the readme lists all of them at the same version number:
+`ET` = UEFI BIOS (this is what `bios_version` reports), `SG` = System Firmware, `HT` = ECP / embedded
+controller. Seeing `R30SG59W` quoted somewhere does not mean the BIOS string changed format.
+
+**Probing for newer versions:** no directory listing exists, but `curl -sI` the URL pattern works —
+`curl -sI -o /dev/null -w "%{http_code}\n" https://download.lenovo.com/pccbbs/mobiles/r30uj<NN>wd.iso`.
+200 = exists, 404 = does not. Note a file existing on the CDN does not prove it is published on the support
+page; check `Last-Modified` and the support page before trusting it.
 
 **Flashing notes:**
 - The 2026-03-19 flash went `R30ET38W` (1.12) → `R30ET55W` (1.55) via `r30uj55wd.iso`, **no Windows involved**. See README.md "BIOS Update Status".
