@@ -630,6 +630,26 @@ backends, so X11 does **not** remove the buggy code. What it removes is the Wayl
 the count is still 0. Verify `echo $XDG_SESSION_TYPE` after every login - the Xorg choice is per-login and GDM
 silently reverts to Wayland if the gear icon is not set.
 
+**14-day check scheduled for 2026-09-23 10:00** via a systemd *user* timer (set up 2026-09-15):
+```
+~/.config/systemd/user/x11-trial-check.timer     # OnCalendar=2026-09-23 10:00:00, Persistent=true
+~/.config/systemd/user/x11-trial-check.service   # oneshot, command inline - no script file
+systemctl --user list-timers x11-trial-check.timer   # confirm it is still armed
+```
+It fires a desktop notification with the assertion count, session type and uptime. `Persistent=true` means it
+catches up at the next login if the laptop is off or asleep at 10:00. It is one-shot - after it fires, the
+timer stays enabled but `OnCalendar` is in the past, so it never repeats; remove with
+`systemctl --user disable --now x11-trial-check.timer && rm ~/.config/systemd/user/x11-trial-check.*`.
+
+**The check counts across ALL boots, not `-b 0`:**
+```bash
+journalctl --since "2026-09-09 16:13:28" | grep -c meta_window_set_stack_position_no_sync
+```
+Dropping `-b 0` matters because the reboot-every-2-3-days habit means the evidence spans many boots, and a
+per-boot count would silently reset the trial's history each time. journald storage here is persistent
+(`/var/log/journal` exists), so cross-boot queries work. Caveat: this counts *any* session in the window, so a
+single Wayland login would contaminate it - check `Session:` in the notification before reading the number.
+
 ## Firmware & Update Status
 
 **As of 2026-09-14:**
