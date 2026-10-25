@@ -204,6 +204,8 @@ IdleActionIgnoreInhibitors=yes
 
 **[UPDATED 2026-07-08] `IdleActionSec` raised 20min → 60min.** This is the timeout that actually fires the suspend (`IdleActionIgnoreInhibitors=yes` makes it authoritative over the GNOME gsettings path). Raised to reduce suspend/resume churn feeding the mutter window-stack bug — see the Auto-Suspend rationale above. **Requires reboot to apply** (never restart logind on Wayland).
 
+**[CORRECTION 2026-10-25] `IdleActionIgnoreInhibitors` is not a real logind key - it has been ignored on every boot.** systemd 255 logs `/etc/systemd/logind.conf:46: Unknown key name 'IdleActionIgnoreInhibitors' in section 'Login', ignoring.` (seen on all boots checked, Sep 17 → Oct 21). The suspends credited to it worked for another reason: the inhibitors listed below are `sleep` *delay* locks, which never block `IdleAction` - only `idle` inhibitors do. Line 1 of the file also has a stray `:` (`Assignment outside of section`), harmless. The original rationale is kept below for history:
+
 **`IdleActionIgnoreInhibitors=yes`** is required because multiple apps hold `sleep` inhibitors that block `IdleAction` by default: Google Antigravity, GNOME Shell, gsd-power, gsd-media-keys. Without this, logind will never fire the idle suspend. Use `systemd-inhibit --list` to see active inhibitors.
 
 **CRITICAL:** After editing logind.conf, always **reboot** to apply changes. NEVER run `sudo systemctl restart systemd-logind` on a running Wayland session — it kills the entire graphical session and the resulting GDM login screen will hang (2026-03-12 incident).
@@ -554,6 +556,29 @@ journalctl --since "today" | grep -c "meta_window_set_stack_position_no_sync"
 1. **Reboot every 2–3 days**, tightened from weekly - this boot froze at 2d 0h. Uptime remains the most actionable signal even though it is imprecise.
 2. The >8/day counter has now missed **three consecutive** freezes (Jul 08: max 3/day, Sep 09: max 6/day). Treat it as a burst detector only, not a warning system.
 3. **Worth evaluating:** upgrading past mutter 46.x is the only real fix path. Noble will not backport it, so the options are a newer Ubuntu release or a PPA/backport of mutter 47+. Everything else is scheduling reboots around a bug that has now fired four times.
+
+### 2026-10-25: Whole-System Hard Freeze After 8h Idle Without Suspend (X11 Session)
+
+**Symptom:** User returned to a hung machine. Required hard reset. Capslock state not recorded.
+
+**Timeline (boot Oct 21 11:38 → reset Oct 25 20:31, uptime 4d 9h):**
+- Oct 21 11:38:51 - Boot on kernel 7.0.0-38, all three i915 params + `split_lock_detect=off` active. **X11 session.**
+- Oct 22-25 - 4 overnight idle suspends, all resumed cleanly. Last resume Oct 25 10:14:34.
+- Oct 24 22:13:09 - `i915 *ERROR* Atomic update failure on pipe A` (2nd this boot; first Oct 21 16:08 on pipe B).
+- Oct 25 10:47-11:52 - Bluetooth headset (MINOR III) connected in hands-free/SCO mode, disconnected 11:52:59.
+- Oct 25 11:52:51 - gnome-shell's last log line. Nothing from gnome-shell/Xorg after this.
+- Oct 25 11:53 → 20:10 - **8h 17m with no suspend.** No logind `System idle` line, no gsd-power suspend. Only cron/NetworkManager/fwupd logging.
+- Oct 25 20:10:02 - Last log entry (sysstat). Cron runs every 5 min; the 20:15:01 run is missing → **whole system frozen between 20:10:02 and 20:15:01.**
+- Oct 25 20:31:53 - Reboot after hard reset.
+
+**Root Cause:** Whole-system hard freeze during extended idle - most consistent with the i915 GPU hard hang family (2026-03-09, 2026-03-17): long idle with display active and no suspend, then everything stops including journald and cron, with no log line. NOT a kernel panic (kdump `ready to kdump`, `/var/crash` empty - no dump written), NOT OOM, NOT mutter window-stack (0 `meta_window_set_stack_position_no_sync` this boot; and in that family the kernel kept logging after the compositor died, here it did not), NOT VMware (no VM ran). No direct GPU error near the freeze, so the i915 attribution is by pattern, not proof - any hard lockup without NMI panic would look the same.
+
+**Why no suspend for 8h:** not determined. The `sleep` delay inhibitors do not block `IdleAction`, so something likely held an `idle` inhibitor (video/audio playback, a browser tab, a call app) - not visible after the reset. Also found that `IdleActionIgnoreInhibitors` was never a valid key (see Auto-Suspend correction).
+
+**X11 trial note:** X11 still shows 0 mutter assertions; this freeze is a different family and does not count against the trial.
+
+**Fixes Applied:**
+1. Documented; corrected the `IdleActionIgnoreInhibitors` claim in the Auto-Suspend section.
 
 ## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
