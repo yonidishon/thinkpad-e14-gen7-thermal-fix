@@ -199,8 +199,9 @@ HandleLidSwitch=lock
 HandlePowerKeyLongPress=poweroff
 IdleAction=suspend
 IdleActionSec=60min
-IdleActionIgnoreInhibitors=yes
 ```
+
+**[UPDATED 2026-10-26]** Removed the invalid `IdleActionIgnoreInhibitors=yes` line and the stray `:` on line 1. Takes effect after the next boot.
 
 **[UPDATED 2026-07-08] `IdleActionSec` raised 20min → 60min.** This is the timeout that actually fires the suspend (`IdleActionIgnoreInhibitors=yes` makes it authoritative over the GNOME gsettings path). Raised to reduce suspend/resume churn feeding the mutter window-stack bug — see the Auto-Suspend rationale above. **Requires reboot to apply** (never restart logind on Wayland).
 
@@ -579,6 +580,7 @@ journalctl --since "today" | grep -c "meta_window_set_stack_position_no_sync"
 
 **Fixes Applied:**
 1. Documented; corrected the `IdleActionIgnoreInhibitors` claim in the Auto-Suspend section.
+2. 2026-10-26: removed the invalid `IdleActionIgnoreInhibitors=yes` line and the stray `:` on line 1 from `/etc/systemd/logind.conf`.
 
 ## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
