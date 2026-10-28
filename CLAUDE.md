@@ -681,7 +681,9 @@ As of 21:03 boot the old values were still live (`/proc/cmdline` 512M, `kexec_cr
 
 **Verified after reboot (2026-10-28):** `/proc/cmdline` has `4G-32G:1024M`; `kdump-config show` → `ready to kdump`, kexec command line is the minimal one above (no `quiet splash`, no i915 params, with `nomodeset module_blacklist=i915,xe panic=10`). `kexec_crash_size` reads `1342177280` (1280M, not the expected 1073741824). `/proc/iomem` shows **two** `Crash kernel` regions, so this is most likely the 1024M high reservation plus an automatic 256M low region on x86 - not a problem. Confirm with `sudo dmesg | grep -i crashkernel`.
 
-**Next step:** repeat the end-to-end test (`echo c | sudo tee /proc/sysrq-trigger`). Success = machine reboots on its own within a few minutes and `/var/crash/<timestamp>/` contains `dmesg.*` and `dump.*`. With `nomodeset` the screen may stay frozen during capture - give it 5-10 min before a hard reset.
+**kdump end-to-end test #2 (2026-10-28 21:16) - SUCCESS.** Forced crash, the capture kernel wrote the dump and the machine rebooted on its own (new boot 21:18:52, ~2-3 min total). `/var/crash/202610282116/` holds `dmesg.202610282116` (114 kB, root-only) and `dump.202610282116` (2.8 GB); apport also wrote `/var/crash/linux-image-7.0.0-38-generic-202610282116.crash`. **kdump now works on this machine** - the next freeze that reaches a panic (lockup watchdog or Alt+SysRq+C) will leave a trace. If a freeze still leaves no dump, that points to suspect 1 of the Oct 28 11:55 freeze: a platform-level hang below the kernel's reach.
+
+**Disk use:** each dump is ~2.8 GB. Delete test dumps once read: `sudo rm -r /var/crash/202610282116 /var/crash/linux-image-*-202610282116.crash`.
 
 **Revert:** delete the two `KDUMP_CMDLINE*` lines, set `512M` back in `kdump-tools.cfg`, `sudo update-grub`, reboot.
 
