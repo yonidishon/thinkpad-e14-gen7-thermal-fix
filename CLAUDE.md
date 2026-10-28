@@ -672,12 +672,16 @@ Suspects (not yet distinguished):
 1. `/etc/default/kdump-tools` - capture kernel gets a minimal cmdline (no `quiet splash vt.handoff`, no i915 params) and never loads the GPU driver:
    ```
    KDUMP_CMDLINE="root=UUID=e0d2260a-8b7f-4140-bd09-1515a5d6d711 ro"
-   KDUMP_CMDLINE_APPEND="reset_devices systemd.unit=kdump-tools-dump.service nr_cpus=1 irqpoll usbcore.nousb nomodeset module_blacklist=i915,xe"
+   KDUMP_CMDLINE_APPEND="reset_devices systemd.unit=kdump-tools-dump.service nr_cpus=1 irqpoll usbcore.nousb nomodeset module_blacklist=i915,xe panic=10"
    ```
-   The suggested `panic=10` (a capture-kernel panic would reboot instead of hang) was **not** added.
+   `panic=10` **is** in the file (an earlier note here said it was not added - wrong): a capture-kernel panic reboots after 10 s instead of hanging.
 2. `/etc/default/grub.d/kdump-tools.cfg` - reservation raised `4G-32G:512M` → `4G-32G:1024M`, then `sudo update-grub`.
 
 As of 21:03 boot the old values were still live (`/proc/cmdline` 512M, `kexec_crash_size` 536870912, loaded kexec cmdline still has `quiet splash`). **After reboot, verify:** `cat /sys/kernel/kexec_crash_size` → `1073741824`, and `kdump-config show` lists `nomodeset module_blacklist=i915,xe` in the kexec command.
+
+**Verified after reboot (2026-10-28):** `/proc/cmdline` has `4G-32G:1024M`; `kdump-config show` → `ready to kdump`, kexec command line is the minimal one above (no `quiet splash`, no i915 params, with `nomodeset module_blacklist=i915,xe panic=10`). `kexec_crash_size` reads `1342177280` (1280M, not the expected 1073741824). `/proc/iomem` shows **two** `Crash kernel` regions, so this is most likely the 1024M high reservation plus an automatic 256M low region on x86 - not a problem. Confirm with `sudo dmesg | grep -i crashkernel`.
+
+**Next step:** repeat the end-to-end test (`echo c | sudo tee /proc/sysrq-trigger`). Success = machine reboots on its own within a few minutes and `/var/crash/<timestamp>/` contains `dmesg.*` and `dump.*`. With `nomodeset` the screen may stay frozen during capture - give it 5-10 min before a hard reset.
 
 **Revert:** delete the two `KDUMP_CMDLINE*` lines, set `512M` back in `kdump-tools.cfg`, `sudo update-grub`, reboot.
 
