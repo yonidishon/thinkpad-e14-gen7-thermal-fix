@@ -612,6 +612,8 @@ Logind's `IdleAction` works on X11 (boot -4 logged `System idle. Will suspend no
 
 **`post_hang_analysis.py` issues seen this run:** still recommends the invalid `IdleActionIgnoreInhibitors=yes`; its "Last user activity" picked a CRON line; it lists only logind `sleep`-delay inhibitors (which do not block `IdleAction`) and cannot see gnome-session idle inhibitors.
 
+**Test 1 (2026-10-28 10:06-10:27) - did not reproduce:** headset connected (10:06, again 10:12), machine left alone. No gnome-session inhibitors (`GetInhibitors` → `(@ao [],)`). The session *did* go idle and the screen locked: `IdleSinceHint` changed at 10:26:43 (idle → active when the user came back) and the keyring was unlocked at 10:26:50. Caveats: only ~14 min idle (not the 60 min `IdleActionSec`), and only the HFP `Transport endpoint is not connected` error appeared - not the A2DP `SEP in bad state` / `NotAuthorized` transport failure seen on Oct 26. Note `IdleHint` read right after typing is always `no`; `IdleSinceHint` is the useful field.
+
 **Fixes Applied:**
 1. Documented; report saved as `reports/hang_report_20261028_094106.json`.
 
