@@ -658,6 +658,13 @@ Not yet distinguished. Open questions: how long the user waited after SysRq+C; w
 
 **SysRq test (2026-10-28, after the reboot):** works from the **laptop's built-in keyboard** - Alt+SysRq+H logged `sysrq: HELP : ...`. Hold Alt, hold PrtSc, tap the letter, then release. The GNOME screenshot that also fires is harmless. Earlier attempts failed to log anything, so use the built-in keyboard during a freeze.
 
+**kdump end-to-end test (2026-10-28 ~13:35) - FAILED:** forced a crash after the SysRq+H test. The machine hung instead of rebooting through the capture kernel; hard reset. `/var/crash` still holds only `kdump_lock` and `kexec_cmd` - kdump-tools never got far enough to create a dump directory. **So kdump does not work on this machine as configured, and the Oct 28 11:55 freeze tells us nothing about cause 1 vs 2 above.** Before the test, `kdump-config show` said `ready to kdump` and `kexec_crash_loaded=1`, so the capture kernel was loaded; it failed after the jump.
+
+Suspects (not yet distinguished):
+1. **The capture kernel inherits the full cmdline** (`quiet splash vt.handoff=7` + i915 params) and loads **i915** on Arrow Lake-P without a clean GPU reset - a known capture-kernel hang. `quiet splash` also hides any output, so the screen looks frozen either way.
+2. **`crashkernel` reservation is tight:** 512M reserved (`4G-32G:512M`), `kdump-config` suggests 487M for kernel 7.0.
+3. The hard reset came before the dump finished (wait time not recorded).
+
 ## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
 **Hypothesis:** switching from Wayland to an X11 session reduces or eliminates the mutter window-stack freezes.
