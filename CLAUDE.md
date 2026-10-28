@@ -683,6 +683,8 @@ As of 21:03 boot the old values were still live (`/proc/cmdline` 512M, `kexec_cr
 
 **kdump end-to-end test #2 (2026-10-28 21:16) - SUCCESS.** Forced crash, the capture kernel wrote the dump and the machine rebooted on its own (new boot 21:18:52, ~2-3 min total). `/var/crash/202610282116/` holds `dmesg.202610282116` (114 kB, root-only) and `dump.202610282116` (2.8 GB); apport also wrote `/var/crash/linux-image-7.0.0-38-generic-202610282116.crash`. **kdump now works on this machine** - the next freeze that reaches a panic (lockup watchdog or Alt+SysRq+C) will leave a trace. If a freeze still leaves no dump, that points to suspect 1 of the Oct 28 11:55 freeze: a platform-level hang below the kernel's reach.
 
+**Dump contents checked:** `dmesg.202610282116` ends with `sysrq: Trigger a crash` → `Kernel panic - not syncing: sysrq triggered crash` (CPU 10, `Comm: tee`, `Kdump: loaded`), call trace `write_sysrq_trigger` → `sysrq_handle_crash` → `panic`. The full boot log up to the panic is there, so a real panic will arrive with its context. The `Tainted: [U]=USER` flag is expected: i915 marks `enable_psr`, `enable_dsb` and `enable_dc` as dangerous options (`Setting dangerous option ... - tainting kernel` at boot). Upstream bug reports from this machine will carry that taint.
+
 **Disk use:** each dump is ~2.8 GB. Delete test dumps once read: `sudo rm -r /var/crash/202610282116 /var/crash/linux-image-*-202610282116.crash`.
 
 **Revert:** delete the two `KDUMP_CMDLINE*` lines, set `512M` back in `kdump-tools.cfg`, `sudo update-grub`, reboot.
