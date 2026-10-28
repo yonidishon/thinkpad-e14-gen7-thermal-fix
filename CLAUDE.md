@@ -636,6 +636,26 @@ Logind's `IdleAction` works on X11 (boot -4 logged `System idle. Will suspend no
 1. Documented; report saved as `reports/hang_report_20261028_094106.json`.
 2. 2026-10-28: lockups now panic so kdump can capture the next freeze - see "Lockup Panic / kdump Capture" under System Workarounds Applied.
 
+### 2026-10-28: Whole-System Hard Freeze During Active Use - kdump Armed, Still No Dump (X11)
+
+**Symptom:** Machine hung. User pressed Alt+SysRq+C, then hard reset.
+
+**Timeline (boot Oct 28 08:32 → reset ~12:18, uptime ~3h 25m):**
+- Oct 28 08:32:03 - Boot on kernel 7.0.0-38, all i915 params + `split_lock_detect=off`, kdump `ready`. X11 session.
+- Oct 28 10:06 / 10:12 - Headset MINOR III connected briefly (idle test 1).
+- Oct 28 10:29:56 - `sysctl --system` applied `hardlockup_panic=1`, `softlockup_panic=1`, `sysrq=1` live.
+- Oct 28 11:45-11:50:11 - gnome-shell keymap reloads (`Overwriting existing binding of keysym ...`) - user was at the keyboard.
+- Oct 28 11:55:01 - Last log entry (sysstat cron). The 12:00 cron run is missing → **whole system frozen between 11:55:01 and 12:00:01**, ~5 min after last sign of activity.
+- Oct 28 12:18:22 - Reboot after hard reset.
+
+**Evidence:** no oops/BUG/lockup/hung-task/rcu-stall, no i915 errors this boot, 0 mutter assertions, no suspend, no headset after 10:12, no VM. `/var/crash` has no dump (only `kdump_lock` and `kexec_cmd`). Watchdogs were on (`nmi_watchdog=1`, `watchdog_thresh=10`).
+
+**What this rules in/out:** this is **not** the "idle hours without suspend" pattern of Oct 25/27 - it froze within minutes of active use, after 3.5h uptime. With lockup panic, NMI watchdog, kdump and SysRq+C all armed, no dump was written. So either:
+1. The hang is below the kernel's reach - all CPUs stopped including NMI delivery (platform/fabric/firmware-level hang, e.g. GPU or memory controller wedging the SoC). The NMI watchdog and SysRq cannot act on that.
+2. kdump fired but the capture kernel hung or was cut off by the hard reset before writing.
+
+Not yet distinguished. Open questions: how long the user waited after SysRq+C; whether `echo c > /proc/sysrq-trigger` produces a dump on this machine (kdump never end-to-end tested here); whether Alt+SysRq reaches the kernel from this keyboard (test with Alt+SysRq+H, then `sudo dmesg | tail`).
+
 ## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
 **Hypothesis:** switching from Wayland to an X11 session reduces or eliminates the mutter window-stack freezes.
