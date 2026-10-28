@@ -656,6 +656,8 @@ Logind's `IdleAction` works on X11 (boot -4 logged `System idle. Will suspend no
 
 Not yet distinguished. Open questions: how long the user waited after SysRq+C; whether `echo c > /proc/sysrq-trigger` produces a dump on this machine (kdump never end-to-end tested here); whether Alt+SysRq reaches the kernel from this keyboard (test with Alt+SysRq+H, then `sudo dmesg | tail`).
 
+**SysRq test (2026-10-28, after the reboot):** works from the **laptop's built-in keyboard** - Alt+SysRq+H logged `sysrq: HELP : ...`. Hold Alt, hold PrtSc, tap the letter, then release. The GNOME screenshot that also fires is harmless. Earlier attempts failed to log anything, so use the built-in keyboard during a freeze.
+
 ## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
 **Hypothesis:** switching from Wayland to an X11 session reduces or eliminates the mutter window-stack freezes.
