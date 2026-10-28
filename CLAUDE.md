@@ -663,7 +663,9 @@ Not yet distinguished. Open questions: how long the user waited after SysRq+C; w
 Suspects (not yet distinguished):
 1. **The capture kernel inherits the full cmdline** (`quiet splash vt.handoff=7` + i915 params) and loads **i915** on Arrow Lake-P without a clean GPU reset - a known capture-kernel hang. `quiet splash` also hides any output, so the screen looks frozen either way.
 2. **`crashkernel` reservation is tight:** 512M reserved (`4G-32G:512M`), `kdump-config` suggests 487M for kernel 7.0.
-3. The hard reset came before the dump finished (wait time not recorded).
+3. ~~The hard reset came before the dump finished~~ - **ruled out:** waited a couple of hours.
+
+**Screen showed the frozen desktop the whole time.** The capture kernel never drew anything, so it hung before any display output: early in boot, or while i915 was taking over the display before the first modeset. With `quiet splash` there is no output either way.
 
 ## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
