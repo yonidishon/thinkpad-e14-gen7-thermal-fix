@@ -582,6 +582,39 @@ journalctl --since "today" | grep -c "meta_window_set_stack_position_no_sync"
 1. Documented; corrected the `IdleActionIgnoreInhibitors` claim in the Auto-Suspend section.
 2. 2026-10-26: removed the invalid `IdleActionIgnoreInhibitors=yes` line and the stray `:` on line 1 from `/etc/systemd/logind.conf`.
 
+### 2026-10-27: Whole-System Hard Freeze After 4h Idle Without Suspend (X11, Recurrence of 2026-10-25)
+
+**Symptom:** Found hung in the morning (Oct 28). Required hard reset.
+
+**Timeline (boot Oct 26 19:41 → reset Oct 28 08:32, uptime 5h at freeze):**
+- Oct 26 19:41:43 - Boot on kernel 7.0.0-38, all i915 params + `split_lock_detect=off` active, kdump `ready`. X11 session. First boot with the cleaned-up `logind.conf`.
+- Oct 26 20:08-20:34 - Last signs of user activity (terminal launch, Chrome, X11 window actor warnings).
+- Oct 26 20:16:21 - `i915 *ERROR* Atomic update failure on pipe B` (only one this boot).
+- Oct 26 20:51:02 - **Bluetooth headset MINOR III connects**, then 20:51:07 the audio transport fails: `a2dp_resume() SEP in bad state for resume`, `Acquire ... returned error: org.bluez.Error.NotAuthorized`, `bluez_output... running -> error`, `gsd-media-keys: Unable to get default sink`.
+- Oct 26 20:51 → Oct 27 00:45 - **~4h idle, no suspend.** No logind `System idle` line, no gnome-shell output. Only cron/NetworkManager/fwupd.
+- Oct 27 00:45:01 - Last log entry (sysstat cron). The 00:50 cron run is missing → **whole system frozen between 00:45:01 and 00:50:01.**
+- Oct 28 08:32:03 - Reboot after hard reset (gap 31h 47m).
+
+**Root Cause:** Same as 2026-10-25 - whole-system hard freeze after hours of idle with the display never suspended, i915 hard-hang family by pattern. Kernel-side evidence is again empty: no oops/BUG/lockup/hung-task/rcu-stall, `/var/crash` has no dump. 0 mutter assertions (X11). No VM.
+
+**New finding - the Bluetooth headset precedes both idle freezes, and suspend stops working after it:**
+
+| Boot | MINOR III headset | Idle suspends after it | Outcome |
+|---|---|---|---|
+| Oct 21-25 (-4) | Connected Oct 25 10:47, HFP disconnect error 11:52 | none (suspends on Oct 23 and 25 00:36 were *before* it) | hard freeze 8h later |
+| Oct 25-26 (-3) | not connected | logind suspended normally | clean shutdown |
+| Oct 26 (-2) | not connected | - (short boot) | clean shutdown |
+| Oct 26-27 (-1) | Connected 20:51, A2DP transport error | none | hard freeze ~4h later |
+
+Logind's `IdleAction` works on X11 (boot -4 logged `System idle. Will suspend now.` twice). After the headset event it never fires again. Probable mechanism (not yet proven): the broken BT audio sink leaves an audio stream "playing", the playing app (likely Chrome) holds a gnome-session `idle` inhibitor, so GNOME never marks the session idle, the screen never blanks, logind never sees `IdleHint=yes`, and the GPU keeps rendering for hours - the exact precondition of the 2026-03-09 / 2026-03-17 i915 idle hangs. n=2, so this is a correlation to test, not a proven cause.
+
+**Why kdump never captures these freezes:** kdump is armed, but `kernel.hardlockup_panic=0` and `softlockup_panic=0` (defaults). The NMI watchdog detects a hard lockup but only *logs* it, and a frozen system cannot write that log. Lockups therefore never panic, kdump never fires, and every idle freeze so far left zero evidence. `kernel.sysrq=176` also blocks Alt+SysRq+C (forced crash dump).
+
+**`post_hang_analysis.py` issues seen this run:** still recommends the invalid `IdleActionIgnoreInhibitors=yes`; its "Last user activity" picked a CRON line; it lists only logind `sleep`-delay inhibitors (which do not block `IdleAction`) and cannot see gnome-session idle inhibitors.
+
+**Fixes Applied:**
+1. Documented; report saved as `reports/hang_report_20261028_094106.json`.
+
 ## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
 **Hypothesis:** switching from Wayland to an X11 session reduces or eliminates the mutter window-stack freezes.
