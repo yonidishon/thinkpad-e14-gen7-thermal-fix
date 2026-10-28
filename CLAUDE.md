@@ -144,6 +144,24 @@ sudo update-grub
 sudo reboot
 ```
 
+### Lockup Panic / kdump Capture
+
+**[APPLIED 2026-10-28]** `/etc/sysctl.d/90-lockup-panic.conf`:
+```
+kernel.hardlockup_panic=1
+kernel.softlockup_panic=1
+kernel.sysrq=1
+```
+Applied live with `sudo sysctl --system` and confirmed in `/proc/sys/kernel/` (`hardlockup_panic=1`, `softlockup_panic=1`, `sysrq=1`). Persists across reboots; `90-` sorts after Ubuntu's `10-magic-sysrq.conf` (`sysrq=176`), so it wins.
+
+**Why:** kdump was armed but the defaults (`*_lockup_panic=0`) made the NMI/soft-lockup watchdogs only *log* a lockup, which a frozen system cannot write. The 2026-10-25 and 2026-10-27 idle freezes left no evidence for that reason. Now a detected lockup panics → kdump writes to `/var/crash/`.
+
+**During a freeze:** try Alt+SysRq+C (forces a crash dump) before the power button - works only if the kernel still handles the keyboard. `sysrq=1` enables all SysRq functions (previously 176 = sync/remount/reboot only).
+
+**After the next freeze:** check `ls /var/crash/` for a timestamped dump directory (`dmesg.*` inside holds the panic trace).
+
+**Revert:** `sudo rm /etc/sysctl.d/90-lockup-panic.conf && sudo sysctl --system`.
+
 ### DSB (Display State Buffer) Issue - Diagnosis and Fix
 
 **Problem:** Arrow Lake-P graphics (Core Ultra 7 255H) produces DSB poll errors:
@@ -616,6 +634,7 @@ Logind's `IdleAction` works on X11 (boot -4 logged `System idle. Will suspend no
 
 **Fixes Applied:**
 1. Documented; report saved as `reports/hang_report_20261028_094106.json`.
+2. 2026-10-28: lockups now panic so kdump can capture the next freeze - see "Lockup Panic / kdump Capture" under System Workarounds Applied.
 
 ## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
