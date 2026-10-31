@@ -689,6 +689,31 @@ As of 21:03 boot the old values were still live (`/proc/cmdline` 512M, `kexec_cr
 
 **Revert:** delete the two `KDUMP_CMDLINE*` lines, set `512M` back in `kdump-tools.cfg`, `sudo update-grub`, reboot.
 
+### 2026-10-29: Whole-System Hard Freeze After ~12h Idle Without Suspend - First Freeze With Working kdump, No Dump (X11, No Headset)
+
+**Symptom:** Found hung on Oct 31. User pressed Alt+SysRq but not the `C` key, then hard reset.
+
+**Timeline (boot Oct 28 21:18 → reset Oct 31 13:02, uptime 1d 1h at freeze):**
+- Oct 28 21:18:55 - Boot on kernel 7.0.0-38 (the kdump test #2 reboot). All i915 params + `split_lock_detect=off`, crashkernel 1024M, kdump `loaded kdump kernel`, `hardlockup_panic=1` / `softlockup_panic=1` / `sysrq=1` / `nmi_watchdog=1`. X11 session.
+- Oct 28 22:33:13 - logind `System idle. Will suspend now.` → s2idle. Resumed Oct 29 07:47:29. **Only suspend this boot.**
+- Oct 29 08:33 - Unlocked. 08:38:07 and 09:02:05 - `i915 *ERROR* Atomic update failure` on pipe B, then pipe A.
+- Oct 29 10:23:33 - gnome-shell's last log line (keymap reload). User-session log volume drops from ~350/h to near zero after 10:36 - last sign of user activity.
+- Oct 29 10:36 → 22:35 - **~12h idle, no suspend.** No logind `System idle` line. Only cron, NetworkManager, tracker, Chrome background (GCM) logging.
+- Oct 29 22:35:41 - Last log entry (NetworkManager dispatcher). Cron ran at 22:35:01; the 22:40 run is missing → **whole system frozen between 22:35:41 and 22:40:01.**
+- Oct 31 13:02:15 - Reboot after hard reset (gap 1d 14h 26m).
+
+**Evidence:** no oops/BUG/lockup/hung-task/rcu-stall, no sysrq lines, 0 mutter assertions, no VM, **no Bluetooth headset connected this boot** (bluetoothd logged only boot-time endpoint registration and the 07:47 resume). `/var/crash` has only `kdump_lock` and `kexec_cmd`.
+
+**What this changes:**
+1. **The Bluetooth-headset theory is weakened.** This is the third idle-without-suspend freeze (Oct 25, Oct 27, Oct 29) and the first with no headset. Something still keeps the session from going idle (logind suspended fine the night before, after ~1h idle), but it is not only the headset.
+2. **This is the first freeze with kdump proven working and lockup panics armed, and it still left no dump.** A soft or hard lockup the kernel could detect would have panicked into kdump. So the hang was either below the kernel's reach (all CPUs/NMI delivery stopped - platform/SoC-level, e.g. GPU or memory fabric wedging) or a stall the watchdogs do not class as a lockup. This supports suspect 1 of the Oct 28 11:55 freeze. Alt+SysRq+C was not pressed, so whether the kernel still handled the keyboard is unknown.
+3. **Pattern across the three idle freezes:** each followed hours of idle with the display never suspended, and i915 atomic update failures appeared earlier in each boot. Still correlation, by pattern - no GPU error near the freeze.
+
+**`post_hang_analysis.py` issues seen this run:** "Last user activity" again picked a CRON line (21:00:01); still recommends `IdleActionIgnoreInhibitors=yes`; flags 192 network route changes (wired dock + Wi-Fi swapping default route) as a factor without checking timing.
+
+**Fixes Applied:**
+1. Documented; report saved as `reports/hang_report_20261031_130500.json`.
+
 ## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
 **Hypothesis:** switching from Wayland to an X11 session reduces or eliminates the mutter window-stack freezes.

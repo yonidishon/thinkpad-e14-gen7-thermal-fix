@@ -1,0 +1,201 @@
+{
+  "timestamp": "2026-10-31T13:04:55.420951",
+  "system_info": {
+    "hostname": "yonatan.d-TP",
+    "kernel": "7.0.0-38-generic",
+    "cmdline": "BOOT_IMAGE=/boot/vmlinuz-7.0.0-38-generic root=UUID=e0d2260a-8b7f-4140-bd09-1515a5d6d711 ro quiet splash i915.enable_psr=0 i915.enable_dsb=0 i915.enable_dc=0 split_lock_detect=off crashkernel=2G-4G:320M,4G-32G:1024M,32G-64G:1024M,64G-128G:2048M,128G-:4096M vt.handoff=7",
+    "cpu": "Intel(R) Core(TM) Ultra 7 255H",
+    "gpu": "00:02.0 VGA compatible controller: Intel Corporation Arrow Lake-P [Intel Graphics] (rev 03)",
+    "memory": "29Gi",
+    "sleep_mode": "[s2idle]",
+    "is_root": false
+  },
+  "boot_info": {
+    "previous_boot_start": "2026-10-28T21:18:55+02:00",
+    "previous_boot_last_log": "2026-10-29T22:35:41+02:00",
+    "current_boot_start": "2026-10-31T13:02:15+02:00",
+    "uptime_before_hang": "1 day, 1:16:46"
+  },
+  "findings": [
+    {
+      "severity": "warning",
+      "message": "Not running as root - some data (dmesg) will be unavailable. Use: sudo python3 post_hang_analysis.py"
+    },
+    {
+      "severity": "ok",
+      "message": "Kernel param: i915.enable_psr=0 (Panel Self Refresh disabled)"
+    },
+    {
+      "severity": "ok",
+      "message": "Kernel param: i915.enable_dsb=0 (Display State Buffer disabled)"
+    },
+    {
+      "severity": "ok",
+      "message": "Kernel param: i915.enable_dc=0 (Display C-states disabled)"
+    },
+    {
+      "severity": "info",
+      "message": "Last log before hang: 2026-10-29T22:35:41+02:00"
+    },
+    {
+      "severity": "info",
+      "message": "Reboot after hang:    2026-10-31T13:02:15+02:00"
+    },
+    {
+      "severity": "warning",
+      "message": "Unresponsive gap: 1 day, 14:26:34 (system was frozen)"
+    },
+    {
+      "severity": "info",
+      "message": "System was up for 1 day, 1:16:46 before hanging"
+    },
+    {
+      "severity": "error",
+      "message": "i915 atomic update failures: 2 occurrence(s)"
+    },
+    {
+      "severity": "warning",
+      "message": "DRM errors: 2 occurrence(s)"
+    },
+    {
+      "severity": "info",
+      "message": "Session backend (previous boot): x11"
+    },
+    {
+      "severity": "ok",
+      "message": "No mutter window-stack assertions this boot"
+    },
+    {
+      "severity": "warning",
+      "message": "thermald started but exited (unsupported CPU)"
+    },
+    {
+      "severity": "info",
+      "message": "Current temps: max=66C, avg=49C (zones: 54C, 20C, 40C, 54C, 47C, 46C, 49C, 35C, 66C, 66C, 66C)"
+    },
+    {
+      "severity": "info",
+      "message": "Suspend/resume events detected:"
+    },
+    {
+      "severity": "warning",
+      "message": "Sleep inhibitors active: 6 \u2014 these block IdleAction=suspend"
+    },
+    {
+      "severity": "info",
+      "message": "Last user activity: Oct 29 21:00:01 yonatan.d-TP CRON[61707]: pam_unix(cron:session): session opened"
+    },
+    {
+      "severity": "error",
+      "message": "GDM auth service failures: 2 occurrence(s)"
+    },
+    {
+      "severity": "ok",
+      "message": "No kernel panics or critical messages logged"
+    },
+    {
+      "severity": "ok",
+      "message": "No OOM events"
+    },
+    {
+      "severity": "warning",
+      "message": "Excessive network route changes: 192 (USB ethernet flapping)"
+    }
+  ],
+  "gpu_events": [
+    {
+      "type": "atomic_update_failure",
+      "message": "Oct 29 08:38:07 yonatan.d-TP kernel: i915 0000:00:02.0: [drm] *ERROR* Atomic update failure on pipe B (start=17002 end=17003) time 405 us, min 1073, max 1079, scanline start 1064, end 1091"
+    },
+    {
+      "type": "atomic_update_failure",
+      "message": "Oct 29 09:02:05 yonatan.d-TP kernel: i915 0000:00:02.0: [drm] *ERROR* Atomic update failure on pipe A (start=103287 end=103288) time 211 us, min 1192, max 1199, scanline start 1185, end 1201"
+    }
+  ],
+  "gpu_events_near_hang": true,
+  "session_type": "x11",
+  "mutter_stack_assertions": 0,
+  "mutter_assertions_by_day": {},
+  "mutter_assertion_near_hang": false,
+  "mutter_stage_view_stalls": 0,
+  "mutter_switcher_stalls": 0,
+  "thermal_events": [],
+  "lid_events": [
+    "Oct 28 21:18:55 yonatan.d-TP kernel: DMAR-IR: Queued invalidation will be enabled to support x2apic and Intr-remapping.",
+    "Oct 28 21:18:55 yonatan.d-TP kernel: iommu: DMA domain TLB invalidation policy: lazy mode",
+    "Oct 28 21:18:55 yonatan.d-TP kernel: DMAR: dmar0: Using Queued invalidation",
+    "Oct 28 21:18:55 yonatan.d-TP kernel: DMAR: dmar1: Using Queued invalidation",
+    "Oct 28 21:18:55 yonatan.d-TP kernel: input: Lid Switch as /devices/platform/PNP0C0D:00/input/input1",
+    "Oct 28 21:18:55 yonatan.d-TP kernel: ACPI: button: Lid Switch [LID]",
+    "Oct 28 21:18:57 yonatan.d-TP systemd-logind[1448]: Watching system buttons on /dev/input/event1 (Lid Switch)",
+    "Oct 28 21:18:59 yonatan.d-TP xdg-document-portal[2067]: Ignoring invalid max threads value 4294967295 > max (100000).",
+    "Oct 28 21:18:59 yonatan.d-TP xdg-document-portal[2146]: Ignoring invalid max threads value 4294967295 > max (100000).",
+    "Oct 28 21:19:39 yonatan.d-TP gnome-keyring-daemon[2943]: keyring was in an invalid or unrecognized format: /home/yonatan/.local/share/keyrings/default.keyring",
+    "Oct 28 21:19:39 yonatan.d-TP gnome-keyring-d[2943]: keyring was in an invalid or unrecognized format: /home/yonatan/.local/share/keyrings/default.keyring",
+    "Oct 28 21:19:40 yonatan.d-TP /usr/libexec/gdm-x-session[2970]: (II) config/udev: Adding input device Lid Switch (/dev/input/event1)",
+    "Oct 28 21:19:41 yonatan.d-TP user-session-migration[3172]: stderr: rm: cannot remove '.config/autostart/ignore-lid-switch-tweak.desktop': No such file or directory",
+    "Oct 28 21:19:42 yonatan.d-TP systemd[1978]: snap.snapd-desktop-integration.snapd-desktop-integration.service: Main process exited, code=exited, status=2/INVALIDARGUMENT",
+    "Oct 28 21:19:57 yonatan.d-TP tracker-miner-fs-3[4353]: (tracker-extract-3:4353): GLib-GIO-WARNING **: 21:19:57.336: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 28 21:20:14 yonatan.d-TP tracker-miner-fs-3[4450]: (tracker-extract-3:4450): GLib-GIO-WARNING **: 21:20:14.182: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 28 21:20:24 yonatan.d-TP tracker-miner-fs-3[4549]: (tracker-extract-3:4549): GLib-GIO-WARNING **: 21:20:24.257: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 28 21:20:50 yonatan.d-TP tracker-miner-fs-3[4620]: (tracker-extract-3:4620): GLib-GIO-WARNING **: 21:20:50.477: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 28 21:21:10 yonatan.d-TP tracker-miner-fs-3[4747]: (tracker-extract-3:4747): GLib-GIO-WARNING **: 21:21:10.777: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 28 21:26:14 yonatan.d-TP tracker-miner-fs-3[5271]: (tracker-extract-3:5271): GLib-GIO-WARNING **: 21:26:14.714: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 28 21:27:14 yonatan.d-TP tracker-miner-fs-3[6108]: (tracker-extract-3:6108): GLib-GIO-WARNING **: 21:27:14.680: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 07:47:59 yonatan.d-TP tracker-miner-fs-3[10280]: (tracker-extract-3:10280): GLib-GIO-WARNING **: 07:47:59.917: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:04:05 yonatan.d-TP tracker-miner-fs-3[17140]: (tracker-extract-3:17140): GLib-GIO-WARNING **: 09:04:05.102: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:04:20 yonatan.d-TP tracker-miner-fs-3[17271]: (tracker-extract-3:17271): GLib-GIO-WARNING **: 09:04:20.203: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:04:41 yonatan.d-TP tracker-miner-fs-3[17378]: (tracker-extract-3:17378): GLib-GIO-WARNING **: 09:04:41.581: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:05:05 yonatan.d-TP tracker-miner-fs-3[17400]: (tracker-extract-3:17400): GLib-GIO-WARNING **: 09:05:05.425: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:07:15 yonatan.d-TP tracker-miner-fs-3[17754]: (tracker-extract-3:17754): GLib-GIO-WARNING **: 09:07:15.298: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:08:15 yonatan.d-TP tracker-miner-fs-3[17796]: (tracker-extract-3:17796): GLib-GIO-WARNING **: 09:08:15.275: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:11:04 yonatan.d-TP tracker-miner-fs-3[18183]: (tracker-extract-3:18183): GLib-GIO-WARNING **: 09:11:04.547: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:11:19 yonatan.d-TP tracker-miner-fs-3[18217]: (tracker-extract-3:18217): GLib-GIO-WARNING **: 09:11:19.323: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:12:19 yonatan.d-TP tracker-miner-fs-3[18295]: (tracker-extract-3:18295): GLib-GIO-WARNING **: 09:12:19.283: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:19:43 yonatan.d-TP tracker-miner-fs-3[19029]: (tracker-extract-3:19029): GLib-GIO-WARNING **: 09:19:43.181: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:19:55 yonatan.d-TP tracker-miner-fs-3[19074]: (tracker-extract-3:19074): GLib-GIO-WARNING **: 09:19:55.782: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:21:02 yonatan.d-TP tracker-miner-fs-3[19202]: (tracker-extract-3:19202): GLib-GIO-WARNING **: 09:21:02.090: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:23:41 yonatan.d-TP tracker-miner-fs-3[19387]: (tracker-extract-3:19387): GLib-GIO-WARNING **: 09:23:41.286: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:24:51 yonatan.d-TP tracker-miner-fs-3[19468]: (tracker-extract-3:19468): GLib-GIO-WARNING **: 09:24:51.390: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:36:11 yonatan.d-TP tracker-miner-fs-3[20386]: (tracker-extract-3:20386): GLib-GIO-WARNING **: 09:36:11.010: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:37:15 yonatan.d-TP tracker-miner-fs-3[20475]: (tracker-extract-3:20475): GLib-GIO-WARNING **: 09:37:15.692: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:38:06 yonatan.d-TP tracker-miner-fs-3[20564]: (tracker-extract-3:20564): GLib-GIO-WARNING **: 09:38:06.516: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:39:19 yonatan.d-TP tracker-miner-fs-3[20683]: (tracker-extract-3:20683): GLib-GIO-WARNING **: 09:39:19.086: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:52:14 yonatan.d-TP tracker-miner-fs-3[21668]: (tracker-extract-3:21668): GLib-GIO-WARNING **: 09:52:14.748: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:52:28 yonatan.d-TP tracker-miner-fs-3[21745]: (tracker-extract-3:21745): GLib-GIO-WARNING **: 09:52:28.912: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:53:38 yonatan.d-TP tracker-miner-fs-3[21822]: (tracker-extract-3:21822): GLib-GIO-WARNING **: 09:53:38.114: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:55:03 yonatan.d-TP tracker-miner-fs-3[21957]: (tracker-extract-3:21957): GLib-GIO-WARNING **: 09:55:03.839: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:55:40 yonatan.d-TP tracker-miner-fs-3[22019]: (tracker-extract-3:22019): GLib-GIO-WARNING **: 09:55:40.449: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 09:56:54 yonatan.d-TP tracker-miner-fs-3[22176]: (tracker-extract-3:22176): GLib-GIO-WARNING **: 09:56:54.308: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 10:18:25 yonatan.d-TP tracker-miner-fs-3[23594]: (tracker-extract-3:23594): GLib-GIO-WARNING **: 10:18:25.854: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 12:34:28 yonatan.d-TP tracker-miner-fs-3[32422]: (tracker-extract-3:32422): GLib-GIO-WARNING **: 12:34:28.403: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 15:04:05 yonatan.d-TP tracker-miner-fs-3[41096]: (tracker-extract-3:41096): GLib-GIO-WARNING **: 15:04:05.474: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 15:51:21 yonatan.d-TP tracker-miner-fs-3[43869]: (tracker-extract-3:43869): GLib-GIO-WARNING **: 15:51:21.207: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 18:34:28 yonatan.d-TP tracker-miner-fs-3[53323]: (tracker-extract-3:53323): GLib-GIO-WARNING **: 18:34:28.801: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)",
+    "Oct 29 21:04:05 yonatan.d-TP tracker-miner-fs-3[62021]: (tracker-extract-3:62021): GLib-GIO-WARNING **: 21:04:05.962: Error creating IO channel for /proc/self/mountinfo: Invalid argument (g-io-error-quark, 13)"
+  ],
+  "gdm_auth_failures": 2,
+  "gdm_events_near_hang": false,
+  "gdm_triggered_by_lid_open": false,
+  "last_activity": "Oct 29 21:00:01 yonatan.d-TP CRON[61707]: pam_unix(cron:session): session opened for user yonatan(uid=1000) by yonatan(uid=0)",
+  "hang_window": {
+    "last_log": "2026-10-29T22:35:41+02:00",
+    "reboot": "2026-10-31T13:02:15+02:00",
+    "gap_seconds": 138394.0,
+    "gap_human": "1 day, 14:26:34"
+  },
+  "root_cause": "i915 GPU HARD HANG during extended idle operation. The cursor/atomic update failures were precursors. The GPU eventually entered an unrecoverable state, freezing the entire system including input and journald. No kernel panic was logged because the freeze is at the hardware/driver level.",
+  "severity": "HIGH",
+  "gdm_auth_lines": [
+    "Oct 28 21:19:40 yonatan.d-TP gdm3[1990]: Gdm: on_display_added: assertion 'GDM_IS_REMOTE_DISPLAY (display)' failed",
+    "Oct 28 21:19:42 yonatan.d-TP gdm3[1990]: Gdm: on_display_removed: assertion 'GDM_IS_REMOTE_DISPLAY (display)' failed"
+  ],
+  "recommendations": [
+    "This is a known i915 driver bug with Arrow Lake-P (Meteor Lake) GPUs",
+    "Kernel params i915.enable_psr=0 and i915.enable_dsb=0 reduce but don't eliminate the issue",
+    "WORKAROUND: Configure system to suspend when idle instead of showing lock screen indefinitely",
+    "WORKAROUND: Set logind IdleAction=suspend and IdleActionSec=20min (bypasses clamshell inhibitor)",
+    "LONG-TERM: Update to newer kernel with i915 fixes when available",
+    "MONITOR: Run the temperature monitor to catch thermal events that compound GPU instability"
+  ]
+}
