@@ -714,6 +714,38 @@ As of 21:03 boot the old values were still live (`/proc/cmdline` 512M, `kexec_cr
 **Fixes Applied:**
 1. Documented; report saved as `reports/hang_report_20261031_130500.json`.
 
+### 2026-10-31 18:10: Kernel Panic Captured by kdump (Found 2026-11-03, Not Yet Read)
+
+Found while analyzing the Nov 2 freeze. Boot -4 (Oct 31 13:02 → 18:10:29, kernel 7.0.0-38) ended in a panic that kdump **did** capture: the capture kernel booted at 18:10:47 and wrote `/var/crash/202610311811/` (`dmesg.202610311811` 120 kB, `dump.202610311811` 790 MB). makedumpfile logged `The kernel version is not supported` but saved the dmesg. Apport `.crash` files exist for 7.0.0-38 and 7.0.0-42. Whether this was a real panic or a manual SysRq+C is not known. Both files are root-only, so the panic trace has not been read yet:
+```bash
+sudo tail -150 /var/crash/202610311811/dmesg.202610311811
+```
+The capture kernel's own log showed warnings in `thunderbolt` (`ring_interrupt_active`), `iwlmvm` and `snd_sof_pci_intel_mtl` - expected noise from `reset_devices`/`irqpoll` in a crash kernel, not the original panic.
+
+### 2026-11-02: Whole-System Hard Freeze After ~1h20m Idle Without Suspend - SysRq+C Pressed, No Dump (X11)
+
+**Symptom:** Found hung. User pressed Alt+Fn+PrtSc+C, waited 3 minutes, then hard reset.
+
+**Timeline (boot Oct 31 22:48 → reset Nov 3 09:54, uptime ~2d 0h 45m at freeze):**
+- Oct 31 22:48:30 - Boot on **kernel 7.0.0-42** (new). All i915 params + `split_lock_detect=off`, crashkernel 1024M, kdump `loaded kdump kernel`, lockup panics and `sysrq=1` on. X11 session.
+- Oct 31 23:53 → Nov 1 10:49, Nov 1 22:33 → Nov 2 07:28 - two overnight suspends, both resumed cleanly.
+- Nov 1 17:57 - MINOR III headset appeared briefly (AVRCP input device added/removed). No A2DP transport errors.
+- Nov 2 08:31 and 10:22 - `i915 *ERROR* Atomic update failure` on pipe A, then pipe B.
+- Nov 2 ~22:00-22:14 - last user activity (MarkText, gnome-shell X11 actor warnings at 22:00:23; user-session log volume drops from ~1200/h at 21:00 to 6 at 22:00).
+- Nov 2 22:14 → 23:32 - idle, **no suspend** (no logind suspend line).
+- Nov 2 23:32:49 - last log entry (anacron). The 23:35 cron run is missing → **whole system frozen between 23:32:49 and 23:35:01.**
+- Nov 3 09:54:28 - reboot after hard reset.
+
+**Evidence:** no oops/BUG/lockup/hung-task/rcu-stall, 0 mutter assertions, no VM. `/var/crash` has no new dump directory (only the Oct 31 one above).
+
+**What this shows:**
+1. **Fourth idle-without-suspend freeze** (Oct 25, Oct 27, Oct 29, Nov 2), now on kernel 7.0.0-42 as well. Shortest idle so far: ~1h20m, against the 60min `IdleActionSec`.
+2. **SysRq+C during the freeze produced no dump, and kdump is proven to work** (test #2 on Oct 28, plus the Oct 31 capture). 3 min is longer than the ~2-3 min a successful dump took. Caveat: the key combo included **Fn**. The combo verified on Oct 28 was Alt+PrtSc+letter **without Fn**, so it is not certain SysRq reached the kernel. Test Alt+Fn+PrtSc+H vs Alt+PrtSc+H and check `journalctl -k -n 5` for `sysrq: HELP`.
+3. If SysRq did reach the kernel, the hang is below the kernel's reach (no CPU servicing keyboard interrupts) - consistent with the platform/SoC-level hang suspected on Oct 28 and Oct 29.
+
+**Fixes Applied:**
+1. Documented.
+
 ## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
 **Hypothesis:** switching from Wayland to an X11 session reduces or eliminates the mutter window-stack freezes.
