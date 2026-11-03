@@ -156,7 +156,7 @@ Applied live with `sudo sysctl --system` and confirmed in `/proc/sys/kernel/` (`
 
 **Why:** kdump was armed but the defaults (`*_lockup_panic=0`) made the NMI/soft-lockup watchdogs only *log* a lockup, which a frozen system cannot write. The 2026-10-25 and 2026-10-27 idle freezes left no evidence for that reason. Now a detected lockup panics → kdump writes to `/var/crash/`.
 
-**During a freeze:** try Alt+SysRq+C (forces a crash dump) before the power button - works only if the kernel still handles the keyboard. `sysrq=1` enables all SysRq functions (previously 176 = sync/remount/reboot only).
+**During a freeze:** press **Alt+PrtSc+C without Fn** on the built-in keyboard (forces a crash dump; verified 2026-11-03), wait 3 min, then the power button - works only if the kernel still handles the keyboard. `sysrq=1` enables all SysRq functions (previously 176 = sync/remount/reboot only).
 
 **After the next freeze:** check `ls /var/crash/` for a timestamped dump directory (`dmesg.*` inside holds the panic trace).
 
@@ -714,13 +714,41 @@ As of 21:03 boot the old values were still live (`/proc/cmdline` 512M, `kexec_cr
 **Fixes Applied:**
 1. Documented; report saved as `reports/hang_report_20261031_130500.json`.
 
-### 2026-10-31 18:10: Kernel Panic Captured by kdump (Found 2026-11-03, Not Yet Read)
+### 2026-10-31 18:10: Kernel Oops Captured by kdump - Corrupted Kernel Code Bytes (Read 2026-11-03)
 
-Found while analyzing the Nov 2 freeze. Boot -4 (Oct 31 13:02 → 18:10:29, kernel 7.0.0-38) ended in a panic that kdump **did** capture: the capture kernel booted at 18:10:47 and wrote `/var/crash/202610311811/` (`dmesg.202610311811` 120 kB, `dump.202610311811` 790 MB). makedumpfile logged `The kernel version is not supported` but saved the dmesg. Apport `.crash` files exist for 7.0.0-38 and 7.0.0-42. Whether this was a real panic or a manual SysRq+C is not known. Both files are root-only, so the panic trace has not been read yet:
-```bash
-sudo tail -150 /var/crash/202610311811/dmesg.202610311811
+Found while analyzing the Nov 2 freeze. Boot -4 (Oct 31 13:02 → 18:10:29, kernel 7.0.0-38, uptime 18513 s = 5h 8m) ended in a crash that kdump captured: `/var/crash/202610311811/` (`dmesg.202610311811` 120 kB, `dump.202610311811` 790 MB). makedumpfile logged `The kernel version is not supported` but saved both files.
+
+**It was a real crash, not SysRq:**
 ```
+Oops: invalid opcode: 0000 [#1] SMP NOPTI
+CPU: 2 UID: 0 PID: 0 Comm: swapper/2 Kdump: loaded Tainted: G U 7.0.0-38-generic
+RIP: 0010:__resched_curr+0x0/0x210
+Code: ... 90 90 90 90 90 90 90 90 90 98 90 90 90 90 90 90 90 <40> 1f 44 00 00 55 89 f1 48 89 e5 41 56 41 55 41 55 53 48 83 ec 08
+```
+CPU 2 was idle (`swapper/2`, in `cpuidle_enter_state`). An APIC timer interrupt fired, `hrtimer_wakeup` → `try_to_wake_up` → `wakeup_preempt_idle` → `resched_curr` called `__resched_curr`, and the CPU hit an invalid instruction at the **first byte** of that function.
+
+**The kernel's own code bytes are wrong.** An x86-64 kernel function starts with 16 bytes of `90` padding, then the 5-byte ftrace NOP `0f 1f 44 00 00`, then the prologue. Three bytes differ from that:
+
+| Position | Expected | Seen | Note |
+|---|---|---|---|
+| padding byte 10 | `90` | `98` | one bit flipped (0x08) |
+| function entry | `0f 1f 44 00 00` | `40 1f 44 00 00` | `40` is not a valid opcode here → the oops |
+| 3rd push | `41 54` (push r12) | `41 55` (push r13 again) | one bit flipped (0x01); pushing r13 twice is not something a compiler emits |
+
+Inferred from the standard x86-64 function layout, not yet checked against the 7.0.0-38 image (root-only: `/boot/vmlinuz-7.0.0-38-generic`). The `Code:` line is read from memory when the oops is printed, so the corruption was in memory (or cache), not a one-off decode glitch. Kernel text is mapped read-only, so a stray CPU write would have faulted first.
+
+**What this points to:** hardware-level corruption - RAM, the memory controller, or the CPU/cache. Other candidates are a device writing over kernel memory by DMA (IOMMU is on: `dmar0`, `dmar1` present, which makes this less likely) or a firmware/SMM bug. A software bug in the kernel does not normally change the bytes of the kernel's own read-only code.
+
+**Why this matters for the freezes:** the same kind of fault that, here, happened to hit an instruction and produce a clean oops would, in most other places, corrupt data or wedge the platform silently. That fits the run of whole-system freezes that leave no lockup, no panic and no dump (Oct 25, 27, 28, 29, Nov 2). It is one crash, so it is a strong lead, not proof.
+
+**Other evidence checked (2026-11-03):** EDAC `mc0` `ce_count=0`, `ue_count=0` (laptop RAM is almost certainly non-ECC, so EDAC would not see bit flips anyway). No `mce:` / `Machine check` / `Hardware Error` lines in the kernel log since Oct 1. Earlier in that boot: repeated `workqueue: acpi_ec_event_processor hogged CPU for >10000us` (EC event handling slow, not itself a fault).
+
 The capture kernel's own log showed warnings in `thunderbolt` (`ring_interrupt_active`), `iwlmvm` and `snd_sof_pci_intel_mtl` - expected noise from `reset_devices`/`irqpoll` in a crash kernel, not the original panic.
+
+**Next steps:**
+1. **Memory test.** `memtest86+` 7.00 is installed. Reboot, pick "Memory test (memtest86+x64.efi)" in GRUB (hold Shift or press Esc at boot if the menu is hidden), and let it run at least one full pass, ideally overnight. Any error = bad RAM.
+2. **The BIOS 1.59 decision is reopened.** Its "revisit if" condition was a hardware-level problem; this is one. 1.58 and 1.59 both ship CPU microcode updates, and the BIOS is the only microcode path for this CPU.
+3. Optional: confirm the expected bytes from the 7.0.0-38 image, or compare kernel text in `dump.202610311811` against `vmlinux` with the `crash` tool.
 
 ### 2026-11-02: Whole-System Hard Freeze After ~1h20m Idle Without Suspend - SysRq+C Pressed, No Dump (X11)
 
@@ -745,6 +773,12 @@ The capture kernel's own log showed warnings in `thunderbolt` (`ring_interrupt_a
 
 **Fixes Applied:**
 1. Documented.
+
+**SysRq+C test (2026-11-03 09:58) - SUCCESS without Fn.** Pressed **Alt+PrtSc+C (no Fn)** on the built-in keyboard. The kernel panicked, the capture kernel booted at 09:59:08 (minimal cmdline, no i915), saved `dmesg.202611030959` at 09:59:10 and `dump.202611030959` (820 MB) at 09:59:50, and the machine rebooted on its own at 10:00:17. Under 2 minutes total. Trace confirms the path: `i8042_interrupt` → `atkbd_receive_byte` → `sysrq_filter` → `sysrq_handle_crash` → `panic`.
+
+**The combo for a freeze is Alt+PrtSc+C, without Fn.** The Nov 2 attempt used Alt+Fn+PrtSc+C, so SysRq probably never reached the kernel that night, and point 3 above is unproven. Next freeze: Alt+PrtSc+C, wait 3 min. A dump = the kernel was alive; no dump = hang below the kernel's reach.
+
+**Disk use:** delete the test dump once read: `sudo rm -r /var/crash/202611030959 /var/crash/linux-image-7.0.0-42-generic-202611030959.crash`.
 
 ## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
@@ -879,6 +913,8 @@ issue on this machine (no graphics/display entries; the mutter freezes are users
 (no downgrade past 1.55), and the EC — the component that was broken until the 1.55 flash repaired it — would
 be bumped 1.55 → 1.59 with nothing to gain. The CPU-microcode and LEN-205821 security updates are the only
 real upside and do not outweigh that risk today.
+
+**[REOPENED 2026-11-03]** The Oct 31 kdump capture shows corrupted bytes in kernel code (see the "2026-10-31 18:10" incident), which points to RAM or CPU-level corruption. That meets the "hardware-level problem" condition below. Run memtest86+ first; if RAM is clean, the 1.58/1.59 CPU microcode updates are the next thing to try.
 
 **Revisit if any of these change:** a future release notes a graphics/display or Arrow Lake-P fix; a microcode
 vulnerability becomes relevant in practice; or the EC/thermal misbehaves again (in which case a newer BIOS
