@@ -811,6 +811,30 @@ The IRQ stack overflowed, the double-fault handler then overflowed its own stack
 
 **Dump deleted 2026-11-15** after reading the dmesg (the 19 GB vmcore was not analysed with `crash`).
 
+### 2026-11-15 17:47: Whole-System Hard Freeze ~47 min After Resume - Alt+PrtSc+C (No Fn) Pressed, No Dump (X11)
+
+**Symptom:** User locked the screen and came back a bit over an hour later to an unresponsive machine. Pressed **Alt+PrtSc+C**, waited 2 min, then hard reset.
+
+**Timeline (boot Nov 13 11:07 → reset Nov 15 ~19:22, kernel 7.0.0-42, X11):**
+- Nov 13 11:07:47 - Boot (the reboot after the Nov 13 capture kernel).
+- Nov 13 12:13:18 - logind `System idle. Will suspend now.` → s2idle.
+- Nov 15 16:59:56 - Resume after **52h 47m** suspended. New login (session 11, Xorg) at 17:00:00.
+- Nov 15 17:00:04-17:01:02 - unattended-upgrade installed kernel 7.0.0-43 (finished 17:01, not running at the freeze).
+- Nov 15 17:20:11 - `i915 0000:00:02.0: Using 41-bit DMA addresses` (only kernel line after resume; no i915 errors).
+- Nov 15 17:43-17:45 - last user-session lines (Chrome `GetVSyncParametersIfAvailable() failed`, nautilus, tracker).
+- Nov 15 17:47:05 - last journal line (tracker-miner). Cron ran 17:45:01; the 17:50 run is missing → **whole system frozen between 17:47:05 and 17:50:01**, ~47 min after resume.
+- Nov 15 19:22:19 - boot after hard reset (now on kernel 7.0.0-43).
+
+**Evidence:** no oops/BUG/lockup/hung-task/rcu-stall/mce/sysrq lines, 0 i915 atomic/cursor errors after resume, 0 mutter assertions, no VM. `/var/crash` holds only `kdump_lock` and `kexec_cmd` - no dump.
+
+**What this shows:**
+1. **First freeze with SysRq+C pressed the verified way (no Fn) and kdump proven working - and no dump.** The same combo produced a dump in under 2 min on 2026-11-03. So the kernel was no longer handling keyboard interrupts: the hang is below the kernel's reach (platform/SoC level), as suspected on Oct 28 and Oct 29. Caveat: 2 min wait, against ~1m40s for the Nov 3 test.
+2. **Third crash/freeze shortly after resume from s2idle:** Mar 22 (~25 min), Nov 13 (~32 min), Nov 15 (~47 min).
+3. Fits the hardware lead from the Oct 31 and Nov 13 dumps (corrupted kernel memory). memtest86+ is still the next step.
+
+**Fixes Applied:**
+1. Documented.
+
 ## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
 **Hypothesis:** switching from Wayland to an X11 session reduces or eliminates the mutter window-stack freezes.
