@@ -828,7 +828,7 @@ The IRQ stack overflowed, the double-fault handler then overflowed its own stack
 **Evidence:** no oops/BUG/lockup/hung-task/rcu-stall/mce/sysrq lines, 0 i915 atomic/cursor errors after resume, 0 mutter assertions, no VM. `/var/crash` holds only `kdump_lock` and `kexec_cmd` - no dump.
 
 **What this shows:**
-1. **First freeze with SysRq+C pressed the verified way (no Fn) and kdump proven working - and no dump.** The same combo produced a dump in under 2 min on 2026-11-03. So the kernel was no longer handling keyboard interrupts: the hang is below the kernel's reach (platform/SoC level), as suspected on Oct 28 and Oct 29. Caveat: 2 min wait, against ~1m40s for the Nov 3 test.
+1. **First freeze with SysRq+C pressed the verified way (no Fn) and kdump proven working - and no dump.** The same combo produced a dump in under 2 min on 2026-11-03. So the kernel was no longer handling keyboard interrupts: the hang is below the kernel's reach (platform/SoC level), as suspected on Oct 28 and Oct 29. Caveat: 2 min wait, against ~1m40s for the Nov 3 test. **Re-confirmed 2026-11-15 after the reboot:** Alt+PrtSc+H (no Fn) on the built-in keyboard printed `sysrq: HELP`, on kernel 7.0.0-43.
 2. **Third crash/freeze shortly after resume from s2idle:** Mar 22 (~25 min), Nov 13 (~32 min), Nov 15 (~47 min).
 3. Fits the hardware lead from the Oct 31 and Nov 13 dumps (corrupted kernel memory). memtest86+ is still the next step.
 
