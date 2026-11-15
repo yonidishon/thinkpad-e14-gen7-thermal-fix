@@ -807,7 +807,9 @@ The IRQ stack overflowed, the double-fault handler then overflowed its own stack
 **Fixes Applied:**
 1. Documented.
 
-**Next steps (unchanged from Oct 31, more urgent):** memtest86+ overnight; if RAM is clean, flash BIOS 1.59 for CPU microcode. Delete the 19 GB dump once no longer needed: `sudo rm -r /var/crash/202611131100 /var/crash/linux-image-7.0.0-42-generic-202611131100.*`.
+**Next steps (unchanged from Oct 31, more urgent):** memtest86+ overnight (not yet run as of 2026-11-15, planned for that night); if RAM is clean, flash BIOS 1.59 for CPU microcode.
+
+**Dump deleted 2026-11-15** after reading the dmesg (the 19 GB vmcore was not analysed with `crash`).
 
 ## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
