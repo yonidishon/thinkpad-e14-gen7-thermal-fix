@@ -780,6 +780,35 @@ The capture kernel's own log showed warnings in `thunderbolt` (`ring_interrupt_a
 
 **Disk use:** delete the test dump once read: `sudo rm -r /var/crash/202611030959 /var/crash/linux-image-7.0.0-42-generic-202611030959.crash`.
 
+### 2026-11-13 11:00: Kernel Crash Captured by kdump - Stack Overflow Then Corrupted Page Table, ~32 min After Resume (Read 2026-11-15)
+
+Boot -2 (Nov 11 14:31:44 → Nov 13 ~11:00, kernel 7.0.0-42, X11). kdump wrote `/var/crash/202611131100/` (`dmesg.202611131100` 130 kB, `dump.202611131100` **19 GB** - much larger than earlier dumps). The capture kernel ran as boot -1 (11:00-11:07) and rebooted on its own. whoopsie uploaded the `.crash` report on Nov 15.
+
+**Timeline:**
+- Nov 12 19:45:02 - logind idle suspend (s2idle).
+- Nov 13 10:27:48 - resume (uptime 158166 s). i915 GuC/HuC reload normally, Wi-Fi reassociates. No errors.
+- Nov 13 10:56:27 - last journal line (NetworkManager dispatcher).
+- Nov 13 ~11:00:00 - crash at uptime 160096 s, **~32 min after resume**.
+
+**What the dmesg shows (CPU 4, in interrupt context `C4`):**
+```
+BUG: IRQ stack guard page was hit at ffffce71402e8ff8
+BUG: #DF stack guard page was hit at fffffe7d846a8ff8   (x13, repeating)
+BUG: unable to handle page fault for address: ffff8bb7c031c204
+#PF: error_code(0x0009) - reserved bit violation
+BUG: unable to handle page fault for address: 00000000983b3e02   (repeating, not-present)
+```
+The IRQ stack overflowed, the double-fault handler then overflowed its own stack repeatedly, and a kernel read hit a page-table entry with **reserved bits set** (`0x0009` = present + reserved bit). A reserved-bit fault on a kernel direct-map address means a page-table entry itself holds garbage. No clean call trace or `Kernel panic` line made it into the log before the faults recursed.
+
+**What this points to:** same direction as the Oct 31 oops - memory contents changing underneath the kernel. Oct 31 was flipped bits in read-only kernel code; this one is a corrupted page-table entry plus a runaway stack (a corrupted return address or pointer can cause unbounded recursion). Two kdump captures, both showing corrupted kernel memory rather than a logic bug. Still not proof, but the hardware (RAM / memory controller / CPU) lead is stronger.
+
+**Resume timing:** crashed ~32 min after resume from a 14.7 h s2idle. The 2026-03-22 kernel panic was ~25 min after resume. n=2 for that pattern; Oct 31 18:10 not yet checked against its last resume.
+
+**Fixes Applied:**
+1. Documented.
+
+**Next steps (unchanged from Oct 31, more urgent):** memtest86+ overnight; if RAM is clean, flash BIOS 1.59 for CPU microcode. Delete the 19 GB dump once no longer needed: `sudo rm -r /var/crash/202611131100 /var/crash/linux-image-7.0.0-42-generic-202611131100.*`.
+
 ## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
 **Hypothesis:** switching from Wayland to an X11 session reduces or eliminates the mutter window-stack freezes.
