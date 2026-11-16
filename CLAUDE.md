@@ -835,6 +835,8 @@ The IRQ stack overflowed, the double-fault handler then overflowed its own stack
 **Fixes Applied:**
 1. Documented.
 
+**Lenovo Memory Self Repair (2026-11-15) - no errors found.** Run from the menu offered when interrupting the boot sequence (Lenovo firmware tool, not memtest86+). It finished successfully and reported nothing. This is a single firmware-level pass, so it does not clear intermittent faults that show up only after hours or under heat. memtest86+ (GRUB entry "Memory test (memtest86+x64.efi)") overnight has still not been run.
+
 ## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
 **Hypothesis:** switching from Wayland to an X11 session reduces or eliminates the mutter window-stack freezes.
