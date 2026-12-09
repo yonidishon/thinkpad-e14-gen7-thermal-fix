@@ -837,6 +837,30 @@ The IRQ stack overflowed, the double-fault handler then overflowed its own stack
 
 **Lenovo Memory Self Repair (2026-11-15) - no errors found.** Run from the menu offered when interrupting the boot sequence (Lenovo firmware tool, not memtest86+). It finished successfully and reported nothing. This is a single firmware-level pass, so it does not clear intermittent faults that show up only after hours or under heat. memtest86+ (GRUB entry "Memory test (memtest86+x64.efi)") overnight has still not been run.
 
+### 2026-12-09: Whole-System Hard Freeze ~1h30m After Resume, First Day on Kernel 7.0.0-44 - Alt+PrtSc+C Pressed, No Dump (X11)
+
+**Symptom:** User came back to an unresponsive machine. Pressed Alt+PrtSc+C, waited 2 min, then hard reset.
+
+**Timeline (boot Dec 9 09:56 → reset ~19:49, kernel 7.0.0-44, X11):**
+- Dec 9 09:44-09:55 - unattended upgrades, then a clean reboot from 7.0.0-43 into 7.0.0-44. gnome-shell also went `24.04.17` → `24.04.18`.
+- Dec 9 12:05:25 - logind idle suspend (s2idle).
+- Dec 9 16:30:44 - resume after 4h 25m.
+- Dec 9 17:15:31 - last clear user activity in the log (Chrome).
+- Dec 9 18:00:44 - last journal line (firmware-notifier snap, AppArmor denial). The 18:05 cron run is missing → **whole system most likely frozen between 18:00:44 and 18:05**, ~1h30m after resume, ~45 min after the last logged activity (so the 60min idle suspend was not yet due).
+- Dec 9 19:49:32 - boot after hard reset.
+
+**Evidence:** no oops/BUG/lockup/hung-task/rcu-stall/mce/sysrq lines, no i915 errors, 0 mutter assertions, no VM. CPU ~99% idle and memory fine in sysstat up to 18:00. kdump logged `loaded kdump kernel` that boot. `/var/crash` has no dump.
+
+**What this shows:**
+1. **Second freeze with the SysRq+C combo and no dump** (after Nov 15) - consistent with a hang below the kernel's reach.
+2. **The previous boot ran 23 days 11h without a freeze** (Nov 15 22:50 → Dec 9 09:55, kernel 7.0.0-43, per `last -x`), including Dec 2 and Dec 3 awake almost around the clock (sysstat samples all day). So long awake time alone does not trigger the freeze.
+3. **No freeze is recorded on 7.0.0-43; freezes are on -38, -42 and -44.** Possible kernel difference, or chance with an intermittent hardware fault. Not proven either way.
+
+**Next test:** boot 7.0.0-43 again (GRUB → Advanced options) and change nothing else.
+
+**Fixes Applied:**
+1. Documented.
+
 ## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
 **Hypothesis:** switching from Wayland to an X11 session reduces or eliminates the mutter window-stack freezes.
