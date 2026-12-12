@@ -1,0 +1,164 @@
+<1>[13251.833021] BUG: unable to handle page fault for address: ffff8a4f98bdb00f
+<0>[13251.833034] traps: PANIC: double fault, error_code: 0x0
+<4>[13251.833039] Oops: double fault: 0000 [#1] SMP NOPTI
+<4>[13251.833045] CPU: 12 UID: 0 PID: 0 Comm: swapper/12 Kdump: loaded Tainted: G     U              7.0.0-44-generic #44~24.04.1-Ubuntu PREEMPT(lazy) 
+<4>[13251.833048] Tainted: [U]=USER
+<4>[13251.833049] Hardware name: LENOVO 21SX005CIV/21SX005CIV, BIOS R30ET55W(1.55 ) 01/07/2026
+<4>[13251.833051] RIP: 0010:__down_trylock_console_sem.isra.0+0x1b/0x60
+<4>[13251.833060] Code: 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 0f 1f 44 00 00 55 48 89 e5 41 54 53 9c 58 0f 1f 44 00 49 89 c4 fa 0f 1f 64 00 00 <e8> 90 53 00 00 4a c7 c7 a0 5f 7b 96 e8 34 68 24 01 89 c3 e8 cd 53
+<4>[13251.833061] RSP: 0018:0000000000000046 EFLAGS: 00010046
+<4>[13251.833063] RAX: 0000000000000046 RBX: 000000000000003e RCX: 0000000000000000
+<4>[13251.833064] RDX: 0000000000000000 RSI: 0000000000000000 RDI: 0000000000000000
+<4>[13251.833065] R10: 0000000000000000 R11: 0000000000000000 R12: 0000000000000001
+<4>[13251.833066] FS:  0000000000000000(0000) GS:ffff8a4f98bdb000(0000) knlGS:0000000000000000
+<4>[13251.833067] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[13251.833068] PKRU: 55555554
+<4>[13251.833069] Call Trace:
+<4>[13251.833072] Modules linked in: vmw_vsock_vmci_transport vsock vmw_vmci ccm rfcomm snd_seq_dummy snd_hrtimer snd_seq_midi snd_seq_midi_event snd_rawmidi snd_seq snd_seq_device cmac algif_hash algif_skcipher af_alg qrtr bnep snd_soc_skl_hda_dsp snd_soc_intel_sof_board_helpers snd_sof_probes snd_soc_intel_hda_dsp_common binfmt_misc snd_hda_codec_intelhdmi snd_hda_codec_hdmi snd_soc_dmic snd_hda_codec_conexant snd_hda_intel nls_iso8859_1 snd_hda_codec_generic xe drm_gpusvm_helper snd_sof_pci_intel_mtl gpu_sched snd_sof_intel_hda_generic drm_gpuvm drm_exec drm_suballoc_helper soundwire_intel snd_sof_intel_hda_sdw_bpt snd_sof_intel_hda_common snd_soc_hdac_hda snd_sof_intel_hda_mlink snd_sof_intel_hda soundwire_cadence snd_sof_pci snd_sof_xtensa_dsp snd_sof snd_sof_utils snd_hda_ext_core intel_uncore_frequency intel_uncore_frequency_common x86_pkg_temp_thermal snd_hda_codec intel_powerclamp snd_hda_core iwlmvm snd_intel_dspcfg snd_intel_sdw_acpi snd_soc_acpi_intel_match snd_soc_acpi_intel_sdca_quirks
+<4>[13251.833109]  soundwire_generic_allocation snd_soc_sdw_utils coretemp snd_soc_acpi mac80211 snd_hwdep soundwire_bus kvm_intel snd_soc_sdca libarc4 snd_soc_core kvm snd_compress ac97_bus cmdlinepart btusb uvcvideo mei_gsc_proxy irqbypass btmtk iwlwifi snd_pcm_dmaengine videobuf2_vmalloc uvc spi_nor lenovo_wmi_other btrtl ghash_clmulni_intel videobuf2_memops lenovo_wmi_helpers aesni_intel videobuf2_v4l2 btbcm lenovo_wmi_capdata think_lmi rapl snd_pcm mtd videobuf2_common i2c_i801 intel_rapl_msr mei_me btintel sch_fq_codel intel_cstate snd_ctl_led firmware_attributes_class wmi_bmof cfg80211 videodev snd_timer i2c_smbus spi_intel_pci spi_intel i2c_mux crc8 mei thinkpad_acpi mc bluetooth intel_pmc_core i915 int3403_thermal nvram processor_thermal_device_pci processor_thermal_device pmt_telemetry processor_thermal_wt_hint acpi_tad pmt_discovery platform_temperature_control drm_buddy int3400_thermal pmt_class processor_thermal_soc_slider acpi_thermal_rel processor_thermal_rfim drm_display_helper intel_hid
+<4>[13251.833150]  processor_thermal_rapl intel_pmc_ssram_telemetry acpi_pad cec intel_rapl_common rc_core processor_thermal_wt_req intel_vpu processor_thermal_power_floor intel_vsec i2c_algo_bit cdc_mbim processor_thermal_mbox int340x_thermal_zone igen6_edac cdc_wdm input_leds joydev serio_raw mac_hid vmwgfx drm_ttm_helper ttm msr parport_pc ppdev lp parport efi_pstore nfnetlink dmi_sysfs ip_tables x_tables autofs4 usbhid cdc_ncm cdc_ether usbnet mii nvme ucsi_acpi hid_multitouch typec_ucsi hid_generic snd typec soundcore psmouse nvme_core video intel_lpss_pci nvme_keyring intel_lpss e1000e nvme_auth i2c_hid_acpi idma64 hkdf i2c_hid sparse_keymap hid pinctrl_meteorlake thunderbolt wmi
+<4>[13251.833189] Oops: invalid opcode: 0000 [#2] SMP NOPTI
+<4>[13251.833191] CPU: 12 UID: 0 PID: 0 Comm: swapper/12 Kdump: loaded Tainted: G     U              7.0.0-44-generic #44~24.04.1-Ubuntu PREEMPT(lazy) 
+<4>[13251.833192] Tainted: [U]=USER
+<4>[13251.833193] RIP: 0010:machine_crash_shutdown+0x0/0x20
+<4>[13251.833197] Code: 48 8b 05 8b 06 d1 01 48 89 e5 2e 2e 2e ff d0 5d 31 c0 c3 cc cc cc cc 0f 1f 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 <1f> 1f 44 00 24 55 48 8b 85 73 06 d1 09 48 89 e5 2a 2e 2e ff f0 5d
+<4>[13251.833198] RSP: 0018:fffffe1c0fe2edc0 EFLAGS: 00010046
+<4>[13251.833199] RAX: 0000000000000000 RBX: fffffe1c0fe2edc8 RCX: 0000000000000000
+<4>[13251.833200] RBP: fffffe1c0fe2ee80 R08: 0000000000000000 R09: 0000000000000000
+<4>[13251.833201] FS:  0000000000000000(0000) GS:ffff8a4f98bdb000(0000) knlGS:0000000000000000
+<4>[13251.833202] CR2: 0000000000000038 CR3: 00000003b3c44001 CR4: 0000000000f72ef0
+<4>[13251.833203]  <#DF>
+<4>[13251.833204]  ? __crash_kexec+0x64/0xc0
+<4>[13251.833211]  ? __down_trylock_console_sem.isra.0+0x1b/0x60
+<4>[13251.833212]  crash_kexec+0x2c/0x40
+<4>[13251.833213]  oops_end+0xdf/0xf0
+<4>[13251.833216]  die+0x7e/0xa0
+<4>[13251.833217]  exc_double_fault+0xe7/0x1b0
+<4>[13251.833221]  asm_exc_double_fault+0x1f/0x30
+<4>[13251.833224] RIP: 0010:__down_trylock_console_sem.isra.0+0x1b/0x60
+<4>[13251.833225] RSP: 0018:0000000000000046 EFLAGS: 00010046
+<4>[13251.833226] RAX: 0000000000000046 RBX: 000000000000003e RCX: 0000000000000000
+<4>[13251.833227] RBP: ffffcf0b0048c9c0 R08: 0000000000000000 R09: 0000000000000000
+<4>[13251.833228] WARNING: kernel stack regs at 00000000da54fcae in swapper/12:0 has bad 'bp' value 000000000291b4e5
+<4>[13251.833230] unwind stack type:0 next_sp:00000000993af19e mask:0x20 graph_idx:0
+<4>[13251.833231] 0000000065a2fa4c: fffffe1c0fe2ee98 (0xfffffe1c0fe2ee98)
+<4>[13251.833234] 000000006013762e: ffffffff940fb28c (crash_kexec+0x2c/0x40)
+<4>[13251.833235] 00000000e4b6d579: 000000000000000b (0xb)
+<4>[13251.833236] 00000000355a23f7: fffffe1c0fe2eec0 (0xfffffe1c0fe2eec0)
+<4>[13251.833237] 000000005b3ec5f0: fffffe1c0fe2ef58 (0xfffffe1c0fe2ef58)
+<4>[13251.833241] 0000000005d5ecd1: 0000000000000000 ...
+<4>[13251.833242] 0000000067371d90: fffffe1c0fe2eef0 (0xfffffe1c0fe2eef0)
+<4>[13251.833243] 000000003d484a42: fffffe1c0fe2ef58 (0xfffffe1c0fe2ef58)
+<4>[13251.833244] 00000000f3d44457: ffff8a47c12f2ac0 (0xffff8a47c12f2ac0)
+<4>[13251.833245] 0000000016e70279: fffffe1c0fe2ef48 (0xfffffe1c0fe2ef48)
+<4>[13251.833246] 000000008acf3e84: 0000000000000000 ...
+<4>[13251.833247] 000000009f4f161f: 6c5b03de92169300 (0x6c5b03de92169300)
+<4>[13251.833248] 00000000ec6a6c4a: 0000000000000000 ...
+<4>[13251.833249] 00000000da54fcae: ffff8a4f98bdb00f (0xffff8a4f98bdb00f)
+<4>[13251.833250] 00000000dbb960e9: 0000000000000000 ...
+<4>[13251.833251] 0000000056038afd: ffffcf0b0048c9c0 (0xffffcf0b0048c9c0)
+<4>[13251.833252] 000000003a4c82d8: 0000000000000000 ...
+<4>[13251.833253] 000000002f1af021: ffffffffffffffff (0xffffffffffffffff)
+<4>[13251.833254] 000000002d534dd1: 0000000000000010 (0x10)
+<4>[13251.833255] 000000005177bc90: 0000000000000046 (0x46)
+<4>[13251.833256]  </#DF>
+<4>[13251.833266]  soundwire_generic_allocation snd_soc_sdw_utils coretemp snd_soc_acpi mac80211 snd_hwdep soundwire_bus kvm_intel snd_soc_sdca libarc4 snd_soc_core kvm snd_compress ac97_bus cmdlinepart btusb uvcvideo mei_gsc_proxy irqbypass btmtk iwlwifi snd_pcm_dmaengine videobuf2_vmalloc uvc spi_nor lenovo_wmi_other btrtl ghash_clmulni_intel videobuf2_memops lenovo_wmi_helpers aesni_intel videobuf2_v4l2 btbcm lenovo_wmi_capdata think_lmi rapl snd_pcm mtd videobuf2_common i2c_i801 intel_rapl_msr mei_me btintel sch_fq_codel intel_cstate snd_ctl_led firmware_attributes_class wmi_bmof cfg80211 videodev snd_timer i2c_smbus spi_intel_pci spi_intel i2c_mux crc8 mei thinkpad_acpi mc bluetooth intel_pmc_core i915 int3403_thermal nvram processor_thermal_device_pci processor_thermal_device pmt_telemetry processor_thermal_wt_hint acpi_tad pmt_discovery platform_temperature_control drm_buddy int3400_thermal pmt_class processor_thermal_soc_slider acpi_thermal_rel processor_thermal_rfim drm_display_helper intel_hid
+<4>[13251.833276]  processor_thermal_rapl intel_pmc_ssram_telemetry acpi_pad cec intel_rapl_common rc_core processor_thermal_wt_req intel_vpu processor_thermal_power_floor intel_vsec i2c_algo_bit cdc_mbim processor_thermal_mbox int340x_thermal_zone igen6_edac cdc_wdm input_leds joydev serio_raw mac_hid vmwgfx drm_ttm_helper ttm msr parport_pc ppdev lp parport efi_pstore nfnetlink dmi_sysfs ip_tables x_tables autofs4 usbhid cdc_ncm cdc_ether usbnet mii nvme ucsi_acpi hid_multitouch typec_ucsi hid_generic snd typec soundcore psmouse nvme_core video intel_lpss_pci nvme_keyring intel_lpss e1000e nvme_auth i2c_hid_acpi idma64 hkdf i2c_hid sparse_keymap hid pinctrl_meteorlake thunderbolt wmi
+<4>[13251.833287] ---[ end trace 0000000000000000 ]---
+<4>[13251.833710] ------------[ cut here ]------------
+<4>[13251.833711] WARNING: arch/x86/kernel/fpu/core.c:76 at irq_fpu_usable+0x52/0x70, CPU#12: swapper/12/0
+<4>[13251.833715] Modules linked in: vmw_vsock_vmci_transport vsock vmw_vmci ccm rfcomm snd_seq_dummy snd_hrtimer snd_seq_midi snd_seq_midi_event snd_rawmidi snd_seq snd_seq_device cmac algif_hash algif_skcipher af_alg qrtr bnep snd_soc_skl_hda_dsp snd_soc_intel_sof_board_helpers snd_sof_probes snd_soc_intel_hda_dsp_common binfmt_misc snd_hda_codec_intelhdmi snd_hda_codec_hdmi snd_soc_dmic snd_hda_codec_conexant snd_hda_intel nls_iso8859_1 snd_hda_codec_generic xe drm_gpusvm_helper snd_sof_pci_intel_mtl gpu_sched snd_sof_intel_hda_generic drm_gpuvm drm_exec drm_suballoc_helper soundwire_intel snd_sof_intel_hda_sdw_bpt snd_sof_intel_hda_common snd_soc_hdac_hda snd_sof_intel_hda_mlink snd_sof_intel_hda soundwire_cadence snd_sof_pci snd_sof_xtensa_dsp snd_sof snd_sof_utils snd_hda_ext_core intel_uncore_frequency intel_uncore_frequency_common x86_pkg_temp_thermal snd_hda_codec intel_powerclamp snd_hda_core iwlmvm snd_intel_dspcfg snd_intel_sdw_acpi snd_soc_acpi_intel_match snd_soc_acpi_intel_sdca_quirks
+<4>[13251.833724]  soundwire_generic_allocation snd_soc_sdw_utils coretemp snd_soc_acpi mac80211 snd_hwdep soundwire_bus kvm_intel snd_soc_sdca libarc4 snd_soc_core kvm snd_compress ac97_bus cmdlinepart btusb uvcvideo mei_gsc_proxy irqbypass btmtk iwlwifi snd_pcm_dmaengine videobuf2_vmalloc uvc spi_nor lenovo_wmi_other btrtl ghash_clmulni_intel videobuf2_memops lenovo_wmi_helpers aesni_intel videobuf2_v4l2 btbcm lenovo_wmi_capdata think_lmi rapl snd_pcm mtd videobuf2_common i2c_i801 intel_rapl_msr mei_me btintel sch_fq_codel intel_cstate snd_ctl_led firmware_attributes_class wmi_bmof cfg80211 videodev snd_timer i2c_smbus spi_intel_pci spi_intel i2c_mux crc8 mei thinkpad_acpi mc bluetooth intel_pmc_core i915 int3403_thermal nvram processor_thermal_device_pci processor_thermal_device pmt_telemetry processor_thermal_wt_hint acpi_tad pmt_discovery platform_temperature_control drm_buddy int3400_thermal pmt_class processor_thermal_soc_slider acpi_thermal_rel processor_thermal_rfim drm_display_helper intel_hid
+<4>[13251.833735]  processor_thermal_rapl intel_pmc_ssram_telemetry acpi_pad cec intel_rapl_common rc_core processor_thermal_wt_req intel_vpu processor_thermal_power_floor intel_vsec i2c_algo_bit cdc_mbim processor_thermal_mbox int340x_thermal_zone igen6_edac cdc_wdm input_leds joydev serio_raw mac_hid vmwgfx drm_ttm_helper ttm msr parport_pc ppdev lp parport efi_pstore nfnetlink dmi_sysfs ip_tables x_tables autofs4 usbhid cdc_ncm cdc_ether usbnet mii nvme ucsi_acpi hid_multitouch typec_ucsi hid_generic snd typec soundcore psmouse nvme_core video intel_lpss_pci nvme_keyring intel_lpss e1000e nvme_auth i2c_hid_acpi idma64 hkdf i2c_hid sparse_keymap hid pinctrl_meteorlake thunderbolt wmi
+<4>[13251.833745] CPU: 12 UID: 0 PID: 0 Comm: swapper/12 Kdump: loaded Tainted: G     UD             7.0.0-44-generic #44~24.04.1-Ubuntu PREEMPT(lazy) 
+<4>[13251.833746] Tainted: [U]=USER, [D]=DIE
+<4>[13251.833747] RIP: 0010:irq_fpu_usable+0x52/0x70
+<4>[13251.833748] Code: 8b 15 22 0d 14 03 f7 c2 00 00 0f 00 74 11 80 e6 ff 0f 94 c0 31 d2 31 f6 31 ff c3 cc cc cc cc 31 d2 31 f6 31 ff c3 cc cc cc cc <0f> 0b 31 c0 31 d2 31 f6 31 ff c3 cc cc cc cc 66 66 2e 0f 1f 84 00
+<4>[13251.833749] RSP: 0018:fffffe1c0fe2e848 EFLAGS: 00010006
+<4>[13251.833750] RDX: 0000000000000000 RSI: 0000000000000000 RDI: 0000000000000003
+<4>[13251.833751] R13: fffffe1c0fe2e8f0 R14: fffffe1c0fe2e8f8 R15: ffff8a47d017e400
+<4>[13251.833752] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[13251.833753] Call Trace:
+<4>[13251.833755]  arch_efi_call_virt_setup+0x18/0x70
+<4>[13251.833758]  virt_efi_query_variable_info_nb+0x6b/0x100
+<4>[13251.833762]  efi_query_variable_store+0x1bf/0x200
+<4>[13251.833764]  efivar_set_variable_locked+0xc0/0x110
+<4>[13251.833766]  efi_pstore_write+0x196/0x230 [efi_pstore]
+<4>[13251.833768]  pstore_dump+0x107/0x3d0
+<4>[13251.833773]  ? pstore_dump+0x107/0x3d0
+<4>[13251.833775]  kmsg_dump_desc+0x84/0xc0
+<4>[13251.833776]  oops_exit+0x37/0x50
+<4>[13251.833779]  oops_end+0x6d/0xf0
+<4>[13251.833780]  do_trap+0xda/0xf0
+<4>[13251.833783]  do_error_trap+0x71/0xb0
+<4>[13251.833784]  ? __pfx_machine_crash_shutdown+0x10/0x10
+<4>[13251.833785]  exc_invalid_op+0x52/0x80
+<4>[13251.833786]  ? __pfx_machine_crash_shutdown+0x10/0x10
+<4>[13251.833788]  asm_exc_invalid_op+0x1b/0x20
+<4>[13251.833789] Code: 48 8b 05 8b 06 d1 01 48 89 e5 2e 2e 2e ff d0 5d 31 c0 c3 cc cc cc cc 0f 1f 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 <1f> 1f 44 00 24 55 48 8b 85 73 06 d1 09 48 89 e5 2a 2e 2e ff f0 5d
+<4>[13251.833790] RSP: 0018:fffffe1c0fe2edc0 EFLAGS: 00010046
+<4>[13251.833791] RDX: 0000000000000000 RSI: 0000000000000000 RDI: fffffe1c0fe2edc8
+<4>[13251.833792] R13: 0000000000000046 R14: 0000000000000046 R15: 0000000000000000
+<4>[13251.833793]  ? __crash_kexec+0x64/0xc0
+<4>[13251.833794]  ? __down_trylock_console_sem.isra.0+0x1b/0x60
+<4>[13251.833795]  oops_end+0xdf/0xf0
+<4>[13251.833796]  die+0x7e/0xa0
+<4>[13251.833797]  exc_double_fault+0xe7/0x1b0
+<4>[13251.833798]  asm_exc_double_fault+0x1f/0x30
+<4>[13251.833799] RIP: 0010:__down_trylock_console_sem.isra.0+0x1b/0x60
+<4>[13251.833800] RSP: 0018:0000000000000046 EFLAGS: 00010046
+<4>[13251.833801] RDX: 0000000000000000 RSI: 0000000000000000 RDI: 0000000000000000
+<4>[13251.833802] R13: ffffcf0b0048ca80 R14: 0000000000000000 R15: ffff8a4f98bdb00f
+<4>[13251.833803]  </#DF>
+<4>[13251.833804] ------------[ cut here ]------------
+<4>[13251.833805] WARNING: arch/x86/kernel/fpu/core.c:477 at kernel_fpu_begin_mask+0xe7/0x100, CPU#12: swapper/12/0
+<4>[13251.833806] Modules linked in: vmw_vsock_vmci_transport vsock vmw_vmci ccm rfcomm snd_seq_dummy snd_hrtimer snd_seq_midi snd_seq_midi_event snd_rawmidi snd_seq snd_seq_device cmac algif_hash algif_skcipher af_alg qrtr bnep snd_soc_skl_hda_dsp snd_soc_intel_sof_board_helpers snd_sof_probes snd_soc_intel_hda_dsp_common binfmt_misc snd_hda_codec_intelhdmi snd_hda_codec_hdmi snd_soc_dmic snd_hda_codec_conexant snd_hda_intel nls_iso8859_1 snd_hda_codec_generic xe drm_gpusvm_helper snd_sof_pci_intel_mtl gpu_sched snd_sof_intel_hda_generic drm_gpuvm drm_exec drm_suballoc_helper soundwire_intel snd_sof_intel_hda_sdw_bpt snd_sof_intel_hda_common snd_soc_hdac_hda snd_sof_intel_hda_mlink snd_sof_intel_hda soundwire_cadence snd_sof_pci snd_sof_xtensa_dsp snd_sof snd_sof_utils snd_hda_ext_core intel_uncore_frequency intel_uncore_frequency_common x86_pkg_temp_thermal snd_hda_codec intel_powerclamp snd_hda_core iwlmvm snd_intel_dspcfg snd_intel_sdw_acpi snd_soc_acpi_intel_match snd_soc_acpi_intel_sdca_quirks
+<4>[13251.833815]  soundwire_generic_allocation snd_soc_sdw_utils coretemp snd_soc_acpi mac80211 snd_hwdep soundwire_bus kvm_intel snd_soc_sdca libarc4 snd_soc_core kvm snd_compress ac97_bus cmdlinepart btusb uvcvideo mei_gsc_proxy irqbypass btmtk iwlwifi snd_pcm_dmaengine videobuf2_vmalloc uvc spi_nor lenovo_wmi_other btrtl ghash_clmulni_intel videobuf2_memops lenovo_wmi_helpers aesni_intel videobuf2_v4l2 btbcm lenovo_wmi_capdata think_lmi rapl snd_pcm mtd videobuf2_common i2c_i801 intel_rapl_msr mei_me btintel sch_fq_codel intel_cstate snd_ctl_led firmware_attributes_class wmi_bmof cfg80211 videodev snd_timer i2c_smbus spi_intel_pci spi_intel i2c_mux crc8 mei thinkpad_acpi mc bluetooth intel_pmc_core i915 int3403_thermal nvram processor_thermal_device_pci processor_thermal_device pmt_telemetry processor_thermal_wt_hint acpi_tad pmt_discovery platform_temperature_control drm_buddy int3400_thermal pmt_class processor_thermal_soc_slider acpi_thermal_rel processor_thermal_rfim drm_display_helper intel_hid
+<4>[13251.833826]  processor_thermal_rapl intel_pmc_ssram_telemetry acpi_pad cec intel_rapl_common rc_core processor_thermal_wt_req intel_vpu processor_thermal_power_floor intel_vsec i2c_algo_bit cdc_mbim processor_thermal_mbox int340x_thermal_zone igen6_edac cdc_wdm input_leds joydev serio_raw mac_hid vmwgfx drm_ttm_helper ttm msr parport_pc ppdev lp parport efi_pstore nfnetlink dmi_sysfs ip_tables x_tables autofs4 usbhid cdc_ncm cdc_ether usbnet mii nvme ucsi_acpi hid_multitouch typec_ucsi hid_generic snd typec soundcore psmouse nvme_core video intel_lpss_pci nvme_keyring intel_lpss e1000e nvme_auth i2c_hid_acpi idma64 hkdf i2c_hid sparse_keymap hid pinctrl_meteorlake thunderbolt wmi
+<4>[13251.833835] CPU: 12 UID: 0 PID: 0 Comm: swapper/12 Kdump: loaded Tainted: G     UD W           7.0.0-44-generic #44~24.04.1-Ubuntu PREEMPT(lazy) 
+<4>[13251.833836] Tainted: [U]=USER, [D]=DIE, [W]=WARN
+<4>[13251.833838] Code: cc cc 48 8b 10 f7 c2 00 00 08 00 75 af f0 80 48 02 08 48 8d b8 c0 26 00 00 f6 40 2e 20 75 19 e8 af fe ff ff eb 96 db e3 eb b3 <0f> 0b e9 55 ff ff ff 0f 0b e9 6b ff ff ff 0f 0b 31 ff eb e1 e8 d0
+<4>[13251.833839] RAX: 0000000000000000 RBX: 0000000000000003 RCX: 0000000000000000
+<4>[13251.833840] R13: fffffe1c0fe2e8f0 R14: fffffe1c0fe2e8f8 R15: ffff8a47d017e400
+<4>[13251.833841] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[13251.833842] Call Trace:
+<4>[13251.833844]  virt_efi_query_variable_info_nb+0x6b/0x100
+<4>[13251.833845]  efi_query_variable_store+0x1bf/0x200
+<4>[13251.833846]  efivar_set_variable_locked+0xc0/0x110
+<4>[13251.833847]  efi_pstore_write+0x196/0x230 [efi_pstore]
+<4>[13251.833849]  pstore_dump+0x107/0x3d0
+<4>[13251.833850]  ? pstore_dump+0x107/0x3d0
+<4>[13251.833852]  kmsg_dump_desc+0x84/0xc0
+<4>[13251.833853]  oops_exit+0x37/0x50
+<4>[13251.833854]  oops_end+0x6d/0xf0
+<4>[13251.833855]  die+0x7e/0xa0
+<4>[13251.833856]  do_trap+0xda/0xf0
+<4>[13251.833857]  do_error_trap+0x71/0xb0
+<4>[13251.833858]  ? __pfx_machine_crash_shutdown+0x10/0x10
+<4>[13251.833860]  exc_invalid_op+0x52/0x80
+<4>[13251.833861]  ? __pfx_machine_crash_shutdown+0x10/0x10
+<4>[13251.833862]  asm_exc_invalid_op+0x1b/0x20
+<4>[13251.833863] Code: 48 8b 05 8b 06 d1 01 48 89 e5 2e 2e 2e ff d0 5d 31 c0 c3 cc cc cc cc 0f 1f 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 <1f> 1f 44 00 24 55 48 8b 85 73 06 d1 09 48 89 e5 2a 2e 2e ff f0 5d
+<4>[13251.833864] RSP: 0018:fffffe1c0fe2edc0 EFLAGS: 00010046
+<4>[13251.833865] RDX: 0000000000000000 RSI: 0000000000000000 RDI: fffffe1c0fe2edc8
+<4>[13251.833866] R13: 0000000000000046 R14: 0000000000000046 R15: 0000000000000000
+<4>[13251.833867]  ? __down_trylock_console_sem.isra.0+0x1b/0x60
+<4>[13251.833868]  crash_kexec+0x2c/0x40
+<4>[13251.833869]  oops_end+0xdf/0xf0
+<4>[13251.833870]  die+0x7e/0xa0
+<4>[13251.833871]  asm_exc_double_fault+0x1f/0x30
+<4>[13251.833872] RIP: 0010:__down_trylock_console_sem.isra.0+0x1b/0x60
+<4>[13251.833873] Code: 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 0f 1f 44 00 00 55 48 89 e5 41 54 53 9c 58 0f 1f 44 00 49 89 c4 fa 0f 1f 64 00 00 <e8> 90 53 00 00 4a c7 c7 a0 5f 7b 96 e8 34 68 24 01 89 c3 e8 cd 53
+<4>[13251.833874] RAX: 0000000000000046 RBX: 000000000000003e RCX: 0000000000000000
+<4>[13251.833875] R10: 0000000000000000 R11: 0000000000000000 R12: 0000000000000001
+<4>[13251.833876]  </#DF>
+<4>[13252.289771] RIP: 0010:__down_trylock_console_sem.isra.0+0x1b/0x60
+<4>[13252.289797] Code: 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 0f 1f 44 00 00 55 48 89 e5 41 54 53 9c 58 0f 1f 40 00 49 89 c4 fa 0f 1f 44 00 00 <e8> b0 53 00 00 48 c7 c7 a0 5f 7b 96 e8 34 68 24 01 89 c3 e8 cd 53
+<4>[13252.289798] RSP: 0018:0000000000000046 EFLAGS: 00010046
+<4>[13252.289800] RAX: 0000000000000046 RBX: 000000000000003e RCX: 0000000000000000
+<4>[13252.289801] RDX: 0000000000000000 RSI: 0000000000000000 RDI: 0000000000000000
+<4>[13252.289802] R10: 0000000000000000 R11: 0000000000000000 R12: 0000000000000001
+<4>[13252.289803] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[13252.289804] CR2: 0000000000000038 CR3: 00000003b3c44001 CR4: 0000000000f72ef0
+<0>[13252.289807] Kernel panic - not syncing: Fatal exception in interrupt
+<0>[13252.290223] Kernel Offset: 0x12c00000 from 0xffffffff81000000 (relocation range: 0xffffffff80000000-0xffffffffbfffffff)

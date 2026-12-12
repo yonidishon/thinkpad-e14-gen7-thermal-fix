@@ -158,7 +158,7 @@ Applied live with `sudo sysctl --system` and confirmed in `/proc/sys/kernel/` (`
 
 **During a freeze:** press **Alt+PrtSc+C without Fn** on the built-in keyboard (forces a crash dump; verified 2026-11-03), wait 3 min, then the power button - works only if the kernel still handles the keyboard. `sysrq=1` enables all SysRq functions (previously 176 = sync/remount/reboot only).
 
-**After the next freeze:** check `ls /var/crash/` for a timestamped dump directory (`dmesg.*` inside holds the panic trace).
+**After the next freeze:** check `ls /var/crash/` for a timestamped dump directory (`dmesg.*` inside holds the panic trace), **and** `sudo ls -R /var/lib/systemd/pstore/` - EFI pstore caught the 2026-12-10 panic when kdump failed. If capslock is blinking, the kernel has already panicked and Alt+PrtSc+C does nothing.
 
 **Revert:** `sudo rm /etc/sysctl.d/90-lockup-panic.conf && sudo sysctl --system`.
 
@@ -860,6 +860,54 @@ The IRQ stack overflowed, the double-fault handler then overflowed its own stack
 
 **Fixes Applied:**
 1. Documented.
+
+### 2026-12-10 15:48: Kernel Panic Captured by EFI pstore - One Bit Flip Explains the Crash, Corrupted Crash Path Defeats kdump (X11)
+
+**Symptom:** Found unresponsive on Dec 12 with **capslock blinking** (kernel panic). Alt+PrtSc+C on both keyboards did nothing (the kernel had already panicked). Hard reset.
+
+**Timeline (boot Dec 10 12:08:10 → reset Dec 12 17:49, kernel 7.0.0-44, X11):**
+- Dec 10 12:08:10 - Boot. kdump `loaded kdump kernel` with the minimal capture cmdline. No suspend this boot.
+- Dec 10 ~15:23 - last user-session activity (gnome-shell keymap reload, Chrome).
+- Dec 10 15:45:01 - last journal line (cron).
+- Dec 10 15:48:41 - panic at uptime 13251 s, CPU 12, idle (`swapper/12`). EFI pstore records stamped 15:48:57.
+- Dec 12 17:49:11 - boot after hard reset. systemd-pstore moved the records to `/var/lib/systemd/pstore/1796910537/` and `.../1796910538/` (root-only). Merged panic log: `reports/pstore_panic_20261210_1548.txt`.
+
+**First time a freeze left a trace in pstore.** `/var/crash` has no dump.
+
+**What the panic log shows:**
+```
+BUG: unable to handle page fault for address: ffff8a4f98bdb00f
+traps: PANIC: double fault, error_code: 0x0
+RIP: 0010:__down_trylock_console_sem.isra.0+0x1b/0x60
+RSP: 0018:0000000000000046      <- stack pointer = 0x46
+Oops: invalid opcode: 0000 [#2]
+RIP: 0010:machine_crash_shutdown+0x0/0x20
+Kernel panic - not syncing: Fatal exception in interrupt
+```
+
+**One flipped bit explains the whole first crash.** The `Code:` line for `__down_trylock_console_sem` was printed twice, ~456 ms apart, and the bytes differ:
+
+| | bytes after `9c 58` (pushf; pop rax) |
+|---|---|
+| 13251.833 (at the crash) | `0f 1f 44 00` `49 89 c4` `fa` `0f 1f 64 00 00` `e8 90 53 00 00` `4a c7 c7 ...` |
+| 13252.289 (final panic) | `0f 1f 40 00` `49 89 c4` `fa` `0f 1f 44 00 00` `e8 b0 53 00 00` `48 c7 c7 ...` |
+
+The second read is the valid code: a 4-byte NOP, `mov r12, rax`, `cli`, a 5-byte NOP, `call`, `mov rdi, imm`. In the first read, `40` → `44` (one bit) turns the 4-byte NOP into a 5-byte NOP that swallows the `49` prefix. `49 89 c4` (`mov r12, rax`) becomes `89 c4` (`mov esp, eax`), so RSP = RAX = the flags value **0x46** - exactly the RSP the oops reports. The next `call` pushes onto address ~0x3e, the page fault cannot push its frame onto that stack either, and the CPU double-faults. Three more bytes in the same 32-byte window are also off by one bit (`64`/`44`, `90`/`b0`, `4a`/`48`).
+
+**Why kdump did not capture it:** the double-fault handler called `crash_kexec` → `machine_crash_shutdown`, and that function's code bytes were corrupted too: `1f 1f 44 00 24 55 48 8b 85 73 06 d1 09 48 89 e5 2a 2e 2e ff f0 5d`. The neighbouring function in the same dump shows the intended pattern, `0f 1f 44 00 00 55 48 8b 05 ... d1 01 48 89 e5 2e 2e 2e ff d0 5d`. Six bytes have one or two bits flipped, the leading `1f` is an invalid opcode, so the crash path itself oopsed, the kernel panicked without jumping to the capture kernel, and capslock blinked. Only the pstore write (which runs in `oops_exit` before the kexec) got through.
+
+**What this changes:**
+1. **Third captured crash showing flipped bits in read-only kernel code** (Oct 31 `__resched_curr`, Nov 13 corrupted page-table entry, now this). Different CPUs each time (2, 4, 12), so not one bad core.
+2. **The same read-only bytes read differently 456 ms apart, and the CPU executed the wrong version.** Kernel text is not written at runtime, and a stray software write would have stuck. A transient wrong read of correct memory fits a hardware fault in the memory path (RAM, memory controller, or cache) much better than a kernel bug.
+3. **Explains why most freezes leave nothing:** when the corruption hits the panic/kexec path, or hits somewhere that wedges the machine without an oops, kdump cannot run. A kernel-version comparison (the planned 7.0.0-43 test) cannot explain read-only code bytes changing, so it is now a low-value test.
+4. Not resume-related this time (no suspend this boot); ~25 min after last user activity.
+
+**Fixes Applied:**
+1. Documented; panic log saved to `reports/pstore_panic_20261210_1548.txt`.
+
+**Next steps:**
+1. **memtest86+ overnight** (GRUB entry "Memory test (memtest86+x64.efi)"), still not run. Several passes.
+2. If memtest is clean, BIOS 1.59 for the CPU microcode, then a hardware warranty claim with these three captures as evidence.
 
 ## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
