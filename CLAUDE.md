@@ -914,7 +914,7 @@ The second read is the valid code: a 4-byte NOP, `mov r12, rax`, `cli`, a 5-byte
 **What this means:**
 1. **The DRAM cells are very unlikely to be the cause.** 12 passes over ~20 h with no errors is a strong clean result for the RAM chips themselves.
 2. **It does not clear the CPU, its caches or the memory controller.** memtest86+ ran with `SMP: Disabled`, so it tested from a single core. It does not reproduce the conditions of the crashes: many cores active, deep idle states (all three captures hit an idle CPU - `swapper/2`, `swapper/12`, and an IRQ on CPU 4), resume from s2idle. The Dec 10 capture showed the same read-only bytes reading differently 456 ms apart, which fits a fault in the read path (cache, ring/fabric, memory controller) better than a bad DRAM cell.
-3. With RAM cleared, the next step is the CPU microcode in BIOS 1.62 (the newest, which includes the 1.59 microcode - see Firmware & Update Status), then a warranty claim. Installed BIOS is still `R30ET55W` (1.55).
+3. With RAM cleared, the next step is the CPU microcode in BIOS 1.62 (the newest, which includes the 1.59 microcode - see Firmware & Update Status), then a warranty claim. **BIOS 1.62 flashed 2026-12-13** (see Firmware & Update Status).
 
 ## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
@@ -1013,9 +1013,9 @@ single Wayland login would contaminate it - check `Session:` in the notification
 
 ## Firmware & Update Status
 
-**As of 2026-09-14:**
+**As of 2026-12-13:**
 
-- **System BIOS (installed):** `R30ET55W` (1.55), dated 2026-01-07 (`/sys/class/dmi/id/bios_version`). Still no update in fwupd — `fwupdmgr get-updates` lists `LENOVO 21SX005CIV` under "Devices with no available firmware updates". Lenovo does not publish every E14 Gen 7 BIOS to LVFS; the Lenovo support page for 21SX is the authoritative source (that is the channel used for the `r30uj55wd.iso` flash that fixed the EC in March). A real BIOS capsule flash needs AC power and a charged battery.
+- **System BIOS (installed):** `R30ET62W` (1.62), dated 2026-11-16 (`/sys/class/dmi/id/bios_version`), EC 1.62. Flashed 2026-12-13 from 1.55 (see below). Still no update in fwupd — `fwupdmgr get-updates` lists `LENOVO 21SX005CIV` under "Devices with no available firmware updates". Lenovo does not publish every E14 Gen 7 BIOS to LVFS; the Lenovo support page for 21SX is the authoritative source (that is the channel used for the `r30uj55wd.iso` flash that fixed the EC in March). A real BIOS capsule flash needs AC power and a charged battery.
 - **[NOT APPLIED — identified 2026-09-15] Newer BIOS available: 1.59 (`R30ET59W`), released 2026-08-11.**
   - Download page: https://support.lenovo.com/us/en/downloads/ds574642 (403s to automated fetches).
   - Bootable ISO: **https://download.lenovo.com/pccbbs/mobiles/r30uj59wd.iso** — confirmed live 2026-09-15 (HTTP 200, 106,278,912 bytes, `Last-Modified: 2026-07-28`).
@@ -1060,7 +1060,15 @@ real upside and do not outweigh that risk today.
 - 1.62 package: UEFI/ECP 1.62, MEFW 18.01.21.2911 (same as 1.59/1.60), PDFW 1.09. Prerequisite is 1.55, which is installed.
 - One-way: no downgrade below 1.55, and after 1.58 the MEFW cannot roll back to 18.1.18.2724.
 
-**[PENDING FLASH 2026-12-13] 1.62 USB stick is ready, not yet flashed.**
+**[FLASHED 2026-12-13] BIOS 1.62 applied.** Verified after the 14:16:59 boot:
+- `bios_version` → `R30ET62W(1.62 )`, `bios_date` 11/16/2026, `ec_firmware_release` 1.62.
+- **CPU microcode `0x11b` → `0x122`** (`journalctl -k | grep microcode`, previous boot vs. this one). This is the change the flash was for.
+- `/proc/cmdline` unchanged: kernel 7.0.0-44, all three i915 params, `split_lock_detect=off`, `crashkernel=...4G-32G:1024M`.
+- EC working: `/proc/acpi/ibm/fan` `status: enabled`, `level: auto`; `/proc/acpi/ibm/thermal` reads normally.
+- kdump: `kexec_crash_loaded` = 1.
+- Next: keep watching for freezes. If they continue on 1.62, warranty claim with the Oct 31, Nov 13 and Dec 10 captures plus the clean memtest.
+
+**USB stick prep (history):**
 - Files: `~/Downloads/bios_1.62/r30uj62wd.iso` (106,278,912 bytes, sha256 `21887a6330d2e88a8b90f7b36c4e2141dbdc232ca382307aab2e43f2d5b3a526`) and `~/Downloads/bios_1.62/bios.img` (made with `geteltorito`).
 - `bios.img` checked: a single FAT32 partition holding `EFI/Boot/Bootx64.efi`, `FLASH/ShellFlash.efi` and `FLASH/R30SG62W/$0AR3000.SC1`.
 - Written with `dd` to the SanDisk Cruzer Blade 57.3 GB stick (it showed up as `/dev/sda`). `lsblk` afterwards: `sda1` 101M `vfat`. The stick held the March 1.55 media before (raw `iso9660`, label `R30ET55W`), now overwritten.
