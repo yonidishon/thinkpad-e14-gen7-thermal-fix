@@ -1060,6 +1060,13 @@ real upside and do not outweigh that risk today.
 - 1.62 package: UEFI/ECP 1.62, MEFW 18.01.21.2911 (same as 1.59/1.60), PDFW 1.09. Prerequisite is 1.55, which is installed.
 - One-way: no downgrade below 1.55, and after 1.58 the MEFW cannot roll back to 18.1.18.2724.
 
+**[PENDING FLASH 2026-12-13] 1.62 USB stick is ready, not yet flashed.**
+- Files: `~/Downloads/bios_1.62/r30uj62wd.iso` (106,278,912 bytes, sha256 `21887a6330d2e88a8b90f7b36c4e2141dbdc232ca382307aab2e43f2d5b3a526`) and `~/Downloads/bios_1.62/bios.img` (made with `geteltorito`).
+- `bios.img` checked: a single FAT32 partition holding `EFI/Boot/Bootx64.efi`, `FLASH/ShellFlash.efi` and `FLASH/R30SG62W/$0AR3000.SC1`.
+- Written with `dd` to the SanDisk Cruzer Blade 57.3 GB stick (it showed up as `/dev/sda`). `lsblk` afterwards: `sda1` 101M `vfat`. The stick held the March 1.55 media before (raw `iso9660`, label `R30ET55W`), now overwritten.
+- To flash: AC power plugged in, battery charged, F12 at the Lenovo logo, pick the USB stick, don't interrupt it.
+- **After the flash:** `cat /sys/class/dmi/id/bios_version` should show `R30ET62W (1.62)`. `/proc/cmdline` should still have the i915 params and `split_lock_detect=off`. Then record the flash here, update the "As of" BIOS line above, and keep watching for freezes. If they continue on 1.62, the next step is a warranty claim with the Oct 31, Nov 13 and Dec 10 captures plus the clean memtest.
+
 **Revisit if any of these change:** a future release notes a graphics/display or Arrow Lake-P fix; a microcode
 vulnerability becomes relevant in practice; or the EC/thermal misbehaves again (in which case a newer BIOS
 becomes a diagnostic option rather than a gamble).
