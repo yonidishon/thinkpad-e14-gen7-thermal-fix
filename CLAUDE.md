@@ -914,7 +914,7 @@ The second read is the valid code: a 4-byte NOP, `mov r12, rax`, `cli`, a 5-byte
 **What this means:**
 1. **The DRAM cells are very unlikely to be the cause.** 12 passes over ~20 h with no errors is a strong clean result for the RAM chips themselves.
 2. **It does not clear the CPU, its caches or the memory controller.** memtest86+ ran with `SMP: Disabled`, so it tested from a single core. It does not reproduce the conditions of the crashes: many cores active, deep idle states (all three captures hit an idle CPU - `swapper/2`, `swapper/12`, and an IRQ on CPU 4), resume from s2idle. The Dec 10 capture showed the same read-only bytes reading differently 456 ms apart, which fits a fault in the read path (cache, ring/fabric, memory controller) better than a bad DRAM cell.
-3. With RAM cleared, the next step is the CPU microcode in BIOS 1.59, then a warranty claim. Installed BIOS is still `R30ET55W` (1.55).
+3. With RAM cleared, the next step is the CPU microcode in BIOS 1.62 (the newest, which includes the 1.59 microcode - see Firmware & Update Status), then a warranty claim. Installed BIOS is still `R30ET55W` (1.55).
 
 ## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
@@ -1051,6 +1051,14 @@ be bumped 1.55 → 1.59 with nothing to gain. The CPU-microcode and LEN-205821 s
 real upside and do not outweigh that risk today.
 
 **[REOPENED 2026-11-03]** The Oct 31 kdump capture shows corrupted bytes in kernel code (see the "2026-10-31 18:10" incident), which points to RAM or CPU-level corruption. That meets the "hardware-level problem" condition below. Run memtest86+ first; if RAM is clean, the 1.58/1.59 CPU microcode updates are the next thing to try. **2026-12-13: memtest86+ ran 12 passes with 0 errors, so the BIOS 1.59 flash is now the next step.**
+
+**[2026-12-13] Newer BIOS: 1.62 (`R30ET62W`), issued 2026-12-08 - flash this instead of 1.59.**
+- ISO: https://download.lenovo.com/pccbbs/mobiles/r30uj62wd.iso (HTTP 200, 106,278,912 bytes, `Last-Modified: 2026-11-30`). Readme: https://download.lenovo.com/pccbbs/mobiles/r30uj62w.html
+- 1.60 (`r30uj60wd.iso`, issued 2026-10-13) also exists. There is no 1.61 (404), and `r30uj63wd.iso` is 404.
+- Each package is a single capsule (UEFI + ECP + MEFW + PDFW), so 1.62 includes the 1.58/1.59 CPU microcode updates.
+- Changes after 1.59: **1.60** - security fixes LEN-218239, LEN-218240, LEN-216342; diagnostics → 04.48.000. **1.62** - security fix CVE-2026-97631; Power Delivery firmware 1.08 → 1.09; regulatory info. Neither adds new microcode, and neither lists a stability, graphics or memory fix.
+- 1.62 package: UEFI/ECP 1.62, MEFW 18.01.21.2911 (same as 1.59/1.60), PDFW 1.09. Prerequisite is 1.55, which is installed.
+- One-way: no downgrade below 1.55, and after 1.58 the MEFW cannot roll back to 18.1.18.2724.
 
 **Revisit if any of these change:** a future release notes a graphics/display or Arrow Lake-P fix; a microcode
 vulnerability becomes relevant in practice; or the EC/thermal misbehaves again (in which case a newer BIOS
