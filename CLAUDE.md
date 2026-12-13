@@ -1071,7 +1071,7 @@ real upside and do not outweigh that risk today.
 **USB stick prep (history):**
 - Files: `~/Downloads/bios_1.62/r30uj62wd.iso` (106,278,912 bytes, sha256 `21887a6330d2e88a8b90f7b36c4e2141dbdc232ca382307aab2e43f2d5b3a526`) and `~/Downloads/bios_1.62/bios.img` (made with `geteltorito`).
 - `bios.img` checked: a single FAT32 partition holding `EFI/Boot/Bootx64.efi`, `FLASH/ShellFlash.efi` and `FLASH/R30SG62W/$0AR3000.SC1`.
-- Written with `dd` to the SanDisk Cruzer Blade 57.3 GB stick (it showed up as `/dev/sda`). `lsblk` afterwards: `sda1` 101M `vfat`. The stick held the March 1.55 media before (raw `iso9660`, label `R30ET55W`), now overwritten.
+- Written with `dd` to the SanDisk Cruzer Blade 57.3 GB stick (it showed up as `/dev/sda`). `lsblk` afterwards: `sda1` 101M `vfat`. The stick held the March 1.55 media before (raw `iso9660`, label `R30ET55W`), now overwritten. **Kept unerased after the flash (2026-12-13)** - the stick still holds bootable 1.62 media.
 - To flash: AC power plugged in, battery charged, F12 at the Lenovo logo, pick the USB stick, don't interrupt it.
 - **After the flash:** `cat /sys/class/dmi/id/bios_version` should show `R30ET62W (1.62)`. `/proc/cmdline` should still have the i915 params and `split_lock_detect=off`. Then record the flash here, update the "As of" BIOS line above, and keep watching for freezes. If they continue on 1.62, the next step is a warranty claim with the Oct 31, Nov 13 and Dec 10 captures plus the clean memtest.
 
