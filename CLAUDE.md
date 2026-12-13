@@ -909,6 +909,13 @@ The second read is the valid code: a 4-byte NOP, `mov r12, rax`, `cli`, a 5-byte
 1. **memtest86+ overnight** (GRUB entry "Memory test (memtest86+x64.efi)"), still not run. Several passes.
 2. If memtest is clean, BIOS 1.59 for the CPU microcode, then a hardware warranty claim with these three captures as evidence.
 
+**memtest86+ result (2026-12-13) - 12 full passes, 0 errors.** memtest86+ v7.00 from the GRUB entry, run for 19h 39m and stopped partway through pass 13. Screen at the end: `Pass: 12`, `Errors: 0`, `Status: Pass`, 30.9 GB tested, CPU temp 74°C (max 90°C), `CPU: 16 Threads (Hybrid)`, `SMP: Disabled`. Rebooted into Linux at 13:42:40.
+
+**What this means:**
+1. **The DRAM cells are very unlikely to be the cause.** 12 passes over ~20 h with no errors is a strong clean result for the RAM chips themselves.
+2. **It does not clear the CPU, its caches or the memory controller.** memtest86+ ran with `SMP: Disabled`, so it tested from a single core. It does not reproduce the conditions of the crashes: many cores active, deep idle states (all three captures hit an idle CPU - `swapper/2`, `swapper/12`, and an IRQ on CPU 4), resume from s2idle. The Dec 10 capture showed the same read-only bytes reading differently 456 ms apart, which fits a fault in the read path (cache, ring/fabric, memory controller) better than a bad DRAM cell.
+3. With RAM cleared, the next step is the CPU microcode in BIOS 1.59, then a warranty claim. Installed BIOS is still `R30ET55W` (1.55).
+
 ## X11 Session Trial (started 2026-09-09) - SUCCESSFUL SO FAR
 
 **Hypothesis:** switching from Wayland to an X11 session reduces or eliminates the mutter window-stack freezes.
@@ -1043,7 +1050,7 @@ issue on this machine (no graphics/display entries; the mutter freezes are users
 be bumped 1.55 → 1.59 with nothing to gain. The CPU-microcode and LEN-205821 security updates are the only
 real upside and do not outweigh that risk today.
 
-**[REOPENED 2026-11-03]** The Oct 31 kdump capture shows corrupted bytes in kernel code (see the "2026-10-31 18:10" incident), which points to RAM or CPU-level corruption. That meets the "hardware-level problem" condition below. Run memtest86+ first; if RAM is clean, the 1.58/1.59 CPU microcode updates are the next thing to try.
+**[REOPENED 2026-11-03]** The Oct 31 kdump capture shows corrupted bytes in kernel code (see the "2026-10-31 18:10" incident), which points to RAM or CPU-level corruption. That meets the "hardware-level problem" condition below. Run memtest86+ first; if RAM is clean, the 1.58/1.59 CPU microcode updates are the next thing to try. **2026-12-13: memtest86+ ran 12 passes with 0 errors, so the BIOS 1.59 flash is now the next step.**
 
 **Revisit if any of these change:** a future release notes a graphics/display or Arrow Lake-P fix; a microcode
 vulnerability becomes relevant in practice; or the EC/thermal misbehaves again (in which case a newer BIOS
